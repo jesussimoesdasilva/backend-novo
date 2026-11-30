@@ -207,8 +207,14 @@ tr:hover td{background:rgba(255,255,255,0.02)}
     <div class="content-card"><div class="content-header"><h3>🛡️ Contas de Subadmin Ativas</h3></div><div id="listaSubadmins" class="loader">A carregar...</div></div>
   </div>
   
-  <div id="section-membros" class="section">
-    <div class="content-card"><div class="content-header"><h3>👥 Todos os Membros</h3></div><div id="listaMembrosGlobal" class="loader">A carregar membros...</div></div>
+    <div id="section-membros" class="section">
+    <div class="content-card">
+      <div class="content-header" style="flex-wrap:wrap;gap:12px;">
+        <h3>👥 Todos os Membros</h3>
+        <input type="search" placeholder="🔍 Pesquisar membro por nome, email, telefone ou igreja..." oninput="filtrarTabelaMembros('listaMembrosGlobal', this.value)" style="padding:10px 14px;border-radius:10px;border:1px solid var(--gold);background:var(--navy);color:#fff;min-width:290px;font-size:13px;">
+      </div>
+      <div id="listaMembrosGlobal" class="loader">A carregar membros...</div>
+    </div>
   </div>
   
   <div id="section-financeiro" class="section">
