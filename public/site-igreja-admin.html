@@ -1653,11 +1653,13 @@ async function carregarMembros() {
               <td><strong>${m.nome}</strong></td>
               <td>${m.email}</td>
               <td>
-  <select onchange="mudarCargoMembro(${m.id}, this.value)" style="padding:6px; font-size:13px; background:${m.cargo === 'Pastor' ? 'var(--gold)' : 'rgba(2,6,23,.6)'}; color:${m.cargo === 'Pastor' ? '#000' : 'var(--text)'}; border:1px solid var(--border); border-radius:6px; font-weight:bold; cursor:pointer;">
+    <select onchange="mudarCargoMembro(${m.id}, this.value)" style="padding:6px; font-size:13px; background:${(m.cargo === 'Pastor Presidente' || m.cargo === 'Pastor') ? 'var(--gold)' : 'rgba(2,6,23,.6)'}; color:${(m.cargo === 'Pastor Presidente' || m.cargo === 'Pastor') ? '#000' : 'var(--text)'}; border:1px solid var(--border); border-radius:6px; font-weight:bold; cursor:pointer;">
     <option value="Membro" ${m.cargo === 'Membro' || !m.cargo ? 'selected' : ''}>Membro</option>
     <option value="Diácono" ${m.cargo === 'Diácono' ? 'selected' : ''}>Diácono</option>
     <option value="Presbítero" ${m.cargo === 'Presbítero' ? 'selected' : ''}>Presbítero</option>
     <option value="Evangelista" ${m.cargo === 'Evangelista' ? 'selected' : ''}>Evangelista</option>
+    <option value="Pastor Presidente" ${m.cargo === 'Pastor Presidente' ? 'selected' : ''}>Pastor Presidente</option>
+    <option value="Pastor Auxiliar" ${m.cargo === 'Pastor Auxiliar' ? 'selected' : ''}>Pastor Auxiliar</option>
     <option value="Pastor" ${m.cargo === 'Pastor' ? 'selected' : ''}>Pastor</option>
     <option value="Secretário" ${m.cargo === 'Secretário' ? 'selected' : ''}>Secretário</option>
     <option value="Financeiro" ${m.cargo === 'Financeiro' ? 'selected' : ''}>Financeiro</option>
@@ -1665,7 +1667,7 @@ async function carregarMembros() {
     <option value="Líder de Departamento" ${m.cargo === 'Líder de Departamento' ? 'selected' : ''}>Líder de Departamento</option>
     <option value="Líder de Sector" ${m.cargo === 'Líder de Sector' ? 'selected' : ''}>Líder de Sector</option>
     <option value="Madre" ${m.cargo === 'Madre' ? 'selected' : ''}>Madre</option>
-    <option value="Outros" ${m.cargo && !['Membro','Diácono','Presbítero','Evangelista','Pastor','Secretário','Financeiro','Líder de Departamento','Líder de Sector','Madre'].includes(m.cargo) ? 'selected' : ''}>Outros (Escrever)</option>
+    <option value="Outros" ${m.cargo && !['Membro','Diácono','Presbítero','Evangelista','Pastor Presidente','Pastor Auxiliar','Pastor','Secretário','Financeiro','Gestor de Património','Líder de Departamento','Líder de Sector','Madre'].includes(m.cargo) ? 'selected' : ''}>Outros (Escrever)</option>
   </select>
 </td>
               <!-- AQUI ESTÁ A NOVA COLUNA DO DEPARTAMENTO -->
@@ -1723,23 +1725,41 @@ async function mudarCargoMembro(id, novoCargo) {
 }
 
 async function criarPerfilPublico(nome, email) {
-  if (!confirm(`Criar o perfil público do Pastor ${nome} no site?`)) return;
-  
+  if (!confirm(`Criar o perfil público de ${nome} na secção "O nosso Pastor" do site?`)) return;
+
+  let jaTemPresidente = false;
+  try {
+    const rP = await fetch(API + '/pastores/igreja/' + igrejaAtual.id);
+    const pastoresAtuais = await rP.json();
+    jaTemPresidente = Array.isArray(pastoresAtuais) && pastoresAtuais.some(p =>
+      String(p.cargo || '').toLowerCase().includes('presidente') ||
+      String(p.cargo || '').toLowerCase().includes('pároco') ||
+      String(p.cargo || '').toLowerCase().includes('paroco')
+    );
+  } catch (e) {}
+
+  let darAcessoPainel = false;
+  if (jaTemPresidente) {
+    alert('⚠️ Esta igreja já possui um Pastor Presidente / Pároco registado.\n\nO perfil de ' + nome + ' será criado apenas como Pastor Auxiliar (vitrine pública no site, sem acesso ao Painel do Pastor).');
+  } else {
+    darAcessoPainel = confirm(`Deseja definir ${nome} como PASTOR PRESIDENTE / PÁROCO (com acesso ao Painel do Pastor)?\n\n• OK = Sim (Pastor Presidente — acesso total)\n• Cancelar = Não (Pastor Auxiliar — apenas vitrine no site)`);
+  }
+
   try {
     const r = await fetch(API + '/pastores/igreja/' + igrejaAtual.id, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ 
         nome: nome, 
-        cargo: "Pastor", 
-        email: email,
-        senha: "123456",
+        cargo: darAcessoPainel ? "Pastor Presidente" : "Pastor Auxiliar", 
+        email: darAcessoPainel ? email : "",
+        senha: darAcessoPainel ? "123456" : "",
         bio: "Servo dedicado à obra de Deus.",
         conselho: "Deus tem o melhor para a sua vida."
       })
     });
     
     if (!r.ok) throw new Error('Erro ao criar perfil');
-    toast('Perfil público do Pastor criado!', 'success');
+    toast(darAcessoPainel ? 'Pastor Presidente criado com acesso ao Painel!' : 'Pastor Auxiliar criado (apenas vitrine pública)!', 'success');
     
     setTimeout(() => {
       document.querySelector('[onclick="section(\'pastor\',this)"]').click();
