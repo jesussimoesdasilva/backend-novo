@@ -707,6 +707,13 @@ async function renovarAssinatura(id, nome) {
   }
 }
 
+function filtrarTabelaMembros(containerId, termo) {
+  const q = String(termo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  document.querySelectorAll('#' + containerId + ' tbody tr').forEach(tr => {
+    const txt = tr.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    tr.style.display = (!q || txt.includes(q)) ? '' : 'none';
+  });
+}
 
 </script>
 </body>
