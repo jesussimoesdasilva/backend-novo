@@ -242,8 +242,32 @@ async function renovarAssinatura(req, res) {
   }
 }
 
+async function definirAssinatura(req, res) {
+  try {
+    const id = Number(req.params.id);
+    const { novaData, ativo } = req.body;
+    const igreja = await prisma.igreja.findUnique({ where: { id } });
+    if (!igreja) return res.status(404).json({ message: "Igreja não encontrada" });
+
+    const dataAtualizada = novaData ? new Date(novaData + "T23:59:59") : igreja.dataExpiracao;
+    const ativoFinal = typeof ativo === "boolean" ? ativo : (dataAtualizada ? dataAtualizada > new Date() : true);
+
+    const atualizada = await prisma.igreja.update({
+      where: { id },
+      data: {
+        dataExpiracao: dataAtualizada,
+        ativo: ativoFinal,
+      },
+    });
+
+    res.json({ message: "Assinatura atualizada com sucesso", igreja: atualizada });
+  } catch (error) {
+    res.status(500).json({ message: error.message || "Erro ao atualizar assinatura" });
+  }
+}
+
 module.exports = { 
   listIgrejas, getIgreja, addIgreja, editIgreja, removeIgreja, 
   uploadLogo, uploadImagensHero, salvarCorFundo, salvarCorBarraTopo, login,
-  loginAdminMaster, salvarConfigAdminMaster, solicitarCodigoAdmin, redefinirSenhaAdmin, renovarAssinatura 
+  loginAdminMaster, salvarConfigAdminMaster, solicitarCodigoAdmin, redefinirSenhaAdmin, renovarAssinatura, definirAssinatura 
 };

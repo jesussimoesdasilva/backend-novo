@@ -243,6 +243,70 @@ tr:hover td{background:rgba(255,255,255,0.02)}
     </div>
   </div>
 </main>
+
+<!-- MODAL PREMIUM: GERIR ASSINATURA, FATURA E RECIBO -->
+<div id="modalGestaoAssinatura" style="position:fixed;inset:0;background:rgba(2,6,23,.88);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:flex-start;justify-content:center;padding:30px 15px;overflow-y:auto;">
+  <div style="background:#0f172a;border:2px solid #facc15;border-radius:20px;width:100%;max-width:640px;box-shadow:0 25px 60px rgba(0,0,0,.6);overflow:hidden;">
+    <div style="background:linear-gradient(135deg,#071b36,#1e3a8a);padding:22px 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;">
+      <div>
+        <h2 id="tituloModalAssinatura" style="color:#facc15;font-size:20px;margin:0;">👑 Gestão de Licença & Faturação</h2>
+        <p id="subModalAssinatura" style="color:#bfdbfe;font-size:13px;margin-top:4px;">Ajuste vencimento, reverta dias ou emita Fatura/Recibo A4</p>
+      </div>
+      <button onclick="document.getElementById('modalGestaoAssinatura').style.display='none'" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="padding:26px;">
+      <div style="background:rgba(2,6,23,.65);border:1px solid #334155;border-radius:14px;padding:18px;margin-bottom:20px;">
+        <h4 style="color:#facc15;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;">1. Ajustar / Reverter Vencimento da Assinatura</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button type="button" onclick="ajustarDiasAssinatura(-30)" style="padding:8px 12px;border-radius:8px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.4);font-weight:700;font-size:12px;cursor:pointer;">⏪ -30 Dias</button>
+          <button type="button" onclick="ajustarDiasAssinatura(-15)" style="padding:8px 12px;border-radius:8px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.4);font-weight:700;font-size:12px;cursor:pointer;">⏪ -15 Dias</button>
+          <button type="button" onclick="ajustarDiasAssinatura(30)" style="padding:8px 12px;border-radius:8px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.4);font-weight:700;font-size:12px;cursor:pointer;">⏩ +30 Dias</button>
+          <button type="button" onclick="ajustarDiasAssinatura(365)" style="padding:8px 12px;border-radius:8px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.4);font-weight:700;font-size:12px;cursor:pointer;">⏩ +1 Ano</button>
+          <button type="button" onclick="suspenderAssinaturaHoje()" style="padding:8px 12px;border-radius:8px;background:#ef4444;color:#fff;border:none;font-weight:800;font-size:12px;cursor:pointer;">🔒 Bloquear Agora</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;">
+          <div>
+            <label style="display:block;color:#cbd5e1;font-size:12px;margin-bottom:5px;font-weight:600;">Data Exata de Expiração</label>
+            <input type="date" id="inputDataExataAssinatura" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #facc15;background:#020617;color:#fff;font-size:14px;">
+          </div>
+          <button type="button" onclick="salvarDataExataAssinatura()" style="padding:11px 16px;border-radius:10px;background:linear-gradient(135deg,#facc15,#eab308);color:#020617;font-weight:800;font-size:13px;border:none;cursor:pointer;">💾 Guardar Nova Data</button>
+        </div>
+      </div>
+
+      <div style="background:rgba(2,6,23,.65);border:1px solid #334155;border-radius:14px;padding:18px;">
+        <h4 style="color:#22d3ee;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;">2. Emissão de Fatura (Cobrança) & Recibo Oficial</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div>
+            <label style="display:block;color:#cbd5e1;font-size:12px;margin-bottom:5px;">Plano / Descrição</label>
+            <select id="docPlanoAssinatura" onchange="atualizarValorPlanoDoc()" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;">
+              <option value="Plano Mensal (30 Dias)|35000">Plano Mensal — 35.000 Kz</option>
+              <option value="Plano Trimestral (90 Dias)|95000">Plano Trimestral — 95.000 Kz</option>
+              <option value="Plano Anual + Implantação|380000">Plano Anual — 380.000 Kz</option>
+              <option value="Taxa de Implantação Inicial|50000">Taxa de Implantação — 50.000 Kz</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;color:#cbd5e1;font-size:12px;margin-bottom:5px;">Valor (Kz)</label>
+            <input type="number" id="docValorAssinatura" value="35000" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#facc15;font-weight:800;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="display:block;color:#cbd5e1;font-size:12px;margin-bottom:5px;">IBAN / Multicaixa Express (aparece na Fatura de Cobrança)</label>
+          <input type="text" id="docCoordenadasPagamento" value="IBAN BAI: AO06 0040 0000 0000 0000 1014 5 • Multicaixa Express: 923 000 000" style="width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px;">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button type="button" onclick="gerarDocumentoAssinaturaA4('FATURA')" style="padding:12px;border-radius:10px;background:#0ea5e9;color:#fff;font-weight:800;font-size:13px;border:none;cursor:pointer;">📄 Fatura de Cobrança (A4)</button>
+          <button type="button" onclick="gerarDocumentoAssinaturaA4('RECIBO')" style="padding:12px;border-radius:10px;background:#10b981;color:#fff;font-weight:800;font-size:13px;border:none;cursor:pointer;">🧾 Recibo de Pagamento (A4)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast-container" id="toasts"></div>
 <script>
 const API = '/api';
@@ -400,9 +464,10 @@ async function carregarStatsTopo() {
 async function carregarIgrejas() {
   const div = document.getElementById('listaIgrejas');
   div.innerHTML = 'A carregar...';
-  try {
+   try {
     const r = await fetch(API + '/igrejas');
     const igrejas = await r.json();
+    window.igrejasGlobais = igrejas;
     if (!igrejas.length) return div.innerHTML = '<p style="color:var(--muted)">Nenhuma igreja registada.</p>';
     
     div.innerHTML = `
@@ -433,6 +498,7 @@ async function carregarIgrejas() {
               <td>
                 <a href="/igreja/${ig.slug}" target="_blank" class="btn btn-primary" style="padding:6px 12px; font-size:12px; text-decoration:none; width:auto; margin:0;">🌐 Abrir</a>
                 <button class="btn btn-primary" style="padding:6px 12px; font-size:12px; background:var(--green); color:#fff;" onclick="renovarAssinatura(${ig.id}, '${ig.nome.replace(/'/g, "\\'")}')">💳 Renovar</button>
+                <button class="btn btn-primary" style="padding:6px 12px; font-size:12px; background:linear-gradient(135deg,#facc15,#eab308); color:#020617; width:auto; margin:0 0 0 5px; display:inline-flex;" onclick="abrirModalGestaoAssinatura(${ig.id})">👑 Licença / Fatura</button>
                 <button class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="zerarFinancasAdmin(${ig.id}, '${ig.nome.replace(/'/g, "\\'")}')">🗑️ Zerar Finanças</button>
                 <button class="btn btn-outline" onclick="prepararEdicao(${ig.id}, '${ig.nome.replace(/'/g, "\\'")}', '${ig.slug}', '${ig.subadminEmail || ''}')">✏️ Editar</button>
                 <button class="btn btn-danger" onclick="eliminarIgreja(${ig.id}, '${ig.nome.replace(/'/g, "\\'")}')">🗑️</button>
@@ -713,6 +779,114 @@ function filtrarTabelaMembros(containerId, termo) {
     const txt = tr.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     tr.style.display = (!q || txt.includes(q)) ? '' : 'none';
   });
+}
+
+let igrejaAssinaturaAtual = null;
+
+function abrirModalGestaoAssinatura(igrejaId) {
+  const ig = (window.igrejasGlobais || []).find(x => x.id === igrejaId);
+  if (!ig) return toast('Igreja não encontrada', 'error');
+  igrejaAssinaturaAtual = ig;
+
+  document.getElementById('tituloModalAssinatura').textContent = '👑 Licença & Faturação: ' + ig.nome;
+  const exp = ig.dataExpiracao ? new Date(ig.dataExpiracao) : new Date();
+  const statusTxt = ig.dataExpiracao && new Date(ig.dataExpiracao) > new Date() ? 'ATIVA' : 'EXPIRADA / SEM DATA';
+  document.getElementById('subModalAssinatura').textContent = 'Vencimento atual: ' + (ig.dataExpiracao ? exp.toLocaleDateString('pt-PT') : 'Não definido') + ' • Estado: ' + statusTxt;
+  document.getElementById('inputDataExataAssinatura').value = exp.toISOString().split('T').at(0);
+  document.getElementById('modalGestaoAssinatura').style.display = 'flex';
+}
+
+function ajustarDiasAssinatura(dias) {
+  const inp = document.getElementById('inputDataExataAssinatura');
+  const base = inp.value ? new Date(inp.value + 'T12:00:00') : new Date();
+  base.setDate(base.getDate() + dias);
+  inp.value = base.toISOString().split('T').at(0);
+}
+
+async function suspenderAssinaturaHoje() {
+  if (!igrejaAssinaturaAtual) return;
+  if (!confirm('Bloquear imediatamente o acesso de "' + igrejaAssinaturaAtual.nome + '"?')) return;
+  const ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  document.getElementById('inputDataExataAssinatura').value = ontem.toISOString().split('T').at(0);
+  await salvarDataExataAssinatura(false);
+}
+
+async function salvarDataExataAssinatura(ativoForcado) {
+  if (!igrejaAssinaturaAtual) return;
+  const novaData = document.getElementById('inputDataExataAssinatura').value;
+  if (!novaData) return toast('Selecione uma data válida.', 'error');
+
+  try {
+    const r = await fetch(API + '/igrejas/' + igrejaAssinaturaAtual.id + '/definir-assinatura', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        novaData,
+        ativo: typeof ativoForcado === 'boolean' ? ativoForcado : undefined
+      })
+    });
+    if (!r.ok) throw new Error('Erro ao atualizar assinatura');
+    toast('Assinatura atualizada com sucesso!', 'success');
+    document.getElementById('modalGestaoAssinatura').style.display = 'none';
+    carregarIgrejas();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+function atualizarValorPlanoDoc() {
+  const val = document.getElementById('docPlanoAssinatura').value.split('|').at(1);
+  if (val) document.getElementById('docValorAssinatura').value = val;
+}
+
+function gerarDocumentoAssinaturaA4(tipoDoc) {
+  if (!igrejaAssinaturaAtual) return;
+  const isFatura = tipoDoc === 'FATURA';
+  const planoDesc = document.getElementById('docPlanoAssinatura').value.split('|').at(0);
+  const valorNum = Number(document.getElementById('docValorAssinatura').value || 0);
+  const valorFmt = valorNum.toLocaleString('pt-AO') + ',00 Kz';
+  const coords = document.getElementById('docCoordenadasPagamento').value.trim();
+  const dataEmissao = new Date().toLocaleDateString('pt-PT');
+  const validadeStr = document.getElementById('inputDataExataAssinatura').value
+    ? new Date(document.getElementById('inputDataExataAssinatura').value + 'T12:00:00').toLocaleDateString('pt-PT')
+    : '-';
+  const numDoc = (isFatura ? 'FT-' : 'RC-') + new Date().getFullYear() + '/' + String(igrejaAssinaturaAtual.id).padStart(3, '0') + '-' + String(Math.floor(100 + Math.random() * 899));
+
+  const win = window.open('', '_blank');
+  const d = win.document;
+  d.open();
+  d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>' + (isFatura ? 'Fatura Pro-Forma' : 'Recibo de Pagamento') + ' - ' + igrejaAssinaturaAtual.nome + '</title>');
+  d.write('<style>@page{size:A4;margin:15mm}body{font-family:Arial,sans-serif;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#071b36;color:#facc15;padding:11px;text-align:left;font-size:12px}td{padding:11px;border-bottom:1px solid #cbd5e1;font-size:13px}</style></head><body>');
+
+  const box = d.createElement('div');
+  box.style.cssText = 'border:2px solid #071b36;border-radius:14px;padding:32px;position:relative;';
+  box.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #d4a017;padding-bottom:16px;margin-bottom:22px;">' +
+      '<div><h1 style="margin:0;color:#071b36;font-size:22px;">SISTEMA ECLESIÁSTICO DIGITAL</h1><p style="margin:4px 0 0;color:#64748b;font-size:12px;">Gestão Institucional & Portal Digital para Igrejas • Kuito - Bié, Angola</p></div>' +
+      '<div style="text-align:right;"><span style="background:' + (isFatura ? '#0284c7' : '#059669') + ';color:#fff;padding:6px 14px;border-radius:8px;font-weight:900;font-size:13px;letter-spacing:1px;">' + (isFatura ? 'FATURA PRÓ-FORMA / COBRANÇA' : 'RECIBO OFICIAL DE PAGAMENTO') + '</span><p style="margin:8px 0 0;font-size:12px;color:#334155;"><strong>Doc Nº:</strong> ' + numDoc + '<br><strong>Data:</strong> ' + dataEmissao + '</p></div>' +
+    '</div>' +
+    '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin-bottom:20px;">' +
+      '<strong style="font-size:11px;color:#64748b;text-transform:uppercase;">Entidade Cliente / Instituição Religiosa:</strong>' +
+      '<h3 style="margin:4px 0;color:#071b36;font-size:17px;">' + igrejaAssinaturaAtual.nome + '</h3>' +
+      '<p style="margin:0;font-size:12.5px;color:#475569;">Endereço: ' + (igrejaAssinaturaAtual.endereco || 'Bié - Angola') + ' • Tel: ' + (igrejaAssinaturaAtual.telefone || '-') + '</p>' +
+    '</div>' +
+    '<table><thead><tr><th>Descrição do Serviço / Licença SaaS</th><th style="text-align:center;">Validade da Licença</th><th style="text-align:right;">Valor Total</th></tr></thead>' +
+    '<tbody><tr><td><strong>' + planoDesc + '</strong><br><small style="color:#64748b;">Acesso completo aos painéis Administrativo, Pastoral, Secretaria, Património e Portal Público</small></td><td style="text-align:center;font-weight:bold;">Até ' + validadeStr + '</td><td style="text-align:right;font-weight:900;font-size:15px;color:#071b36;">' + valorFmt + '</td></tr></tbody></table>' +
+    '<div style="margin-top:24px;padding:16px;border-radius:10px;background:' + (isFatura ? '#eff6ff;border:1px solid #93c5fd;' : '#ecfdf5;border:1px solid #6ee7b7;') + '">' +
+      (isFatura
+        ? '<strong style="color:#1e3a8a;font-size:13px;">DADOS PARA PAGAMENTO / TRANSFERÊNCIA:</strong><p style="margin:6px 0 0;font-size:13px;color:#1e293b;">' + coords + '</p><p style="margin:6px 0 0;font-size:11.5px;color:#64748b;">Após efetuar o pagamento, envie o comprovativo para ativação imediata da licença.</p>'
+        : '<strong style="color:#065f46;font-size:14px;">ESTADO: LIQUIDADO / PAGO NA TOTALIDADE</strong><p style="margin:6px 0 0;font-size:12.5px;color:#064e3b;">Recebemos da instituição acima identificada a quantia de <strong>' + valorFmt + '</strong>, referente à licença de utilização do sistema até <strong>' + validadeStr + '</strong>.</p>') +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:55px;text-align:center;font-size:12px;">' +
+      '<div><div style="border-top:1px solid #334155;padding-top:6px;font-weight:700;color:#071b36;">Administração & Suporte Técnico</div><span style="color:#64748b;">Emitente / Responsável pelo Sistema</span></div>' +
+      '<div><div style="border-top:1px solid #334155;padding-top:6px;font-weight:700;color:#071b36;">' + igrejaAssinaturaAtual.nome + '</div><span style="color:#64748b;">Recebido por / Direção</span></div>' +
+    '</div>';
+
+  d.body.appendChild(box);
+  d.write('</body></html>');
+  d.close();
+  setTimeout(() => win.print(), 400);
 }
 
 </script>

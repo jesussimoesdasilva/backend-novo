@@ -21,5 +21,6 @@ router.post("/:id/imagens-hero", upload.array("imagens", 5), c.uploadImagensHero
 router.put("/:id/cor-fundo", c.salvarCorFundo);
 router.put("/:id/cor-barra-topo", c.salvarCorBarraTopo);
 router.put("/:id/renovar", c.renovarAssinatura);
+router.put("/:id/definir-assinatura", c.definirAssinatura);
 
 module.exports = router;
