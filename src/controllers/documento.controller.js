@@ -42,13 +42,13 @@ async function listarTurmas(req, res) {
 
 async function criarTurma(req, res) {
   try {
-    const { igrejaId, nome, professor, horario, categoria, alunosIds, criancas } = req.body;
+    const { igrejaId, nome, professor, horario, dataEncerramento, categoria, alunosIds, criancas } = req.body;
     const nova = await prisma.documento.create({
       data: {
         igrejaId: Number(igrejaId),
         nome,
         tipo: "TURMA_EBD",
-        url: JSON.stringify({ nome, professor, horario, categoria, alunosIds: alunosIds || [], criancas: criancas || [] })
+        url: JSON.stringify({ nome, professor, horario, dataEncerramento: dataEncerramento || "", categoria, alunosIds: alunosIds || [], criancas: criancas || [] })
       }
     });
     res.status(201).json(nova);
@@ -57,12 +57,12 @@ async function criarTurma(req, res) {
 
 async function atualizarTurma(req, res) {
   try {
-    const { nome, professor, horario, categoria, alunosIds, criancas } = req.body;
+    const { nome, professor, horario, dataEncerramento, categoria, alunosIds, criancas } = req.body;
     const atualizada = await prisma.documento.update({
       where: { id: Number(req.params.id) },
       data: {
         nome,
-        url: JSON.stringify({ nome, professor, horario, categoria, alunosIds: alunosIds || [], criancas: criancas || [] })
+        url: JSON.stringify({ nome, professor, horario, dataEncerramento: dataEncerramento || "", categoria, alunosIds: alunosIds || [], criancas: criancas || [] })
       }
     });
     res.json(atualizada);
