@@ -616,6 +616,16 @@ async function atualizarAtividade(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function marcarOffline(req, res, next) {
+  try {
+    await prisma.membro.update({
+      where: { id: Number(req.params.id) },
+      data: { ultimaAtividade: new Date(0) }
+    });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+}
+
 async function getPublico(req, res) {
   try {
     const m = await prisma.membro.findUnique({
@@ -639,6 +649,6 @@ async function getPublico(req, res) {
 module.exports = {
   publicRegister, login, verificarTelefone, verCodigo, redefinirSenhaComCodigo,
   list, create, aprovar, promover, setSectores, resetPassword, remove,
-  updatePerfil, updateFoto, gerarFichaMembroPDF, gerarPDFMembrosSecretario, gerarPDFBatismosSecretario,
- gerarPDFPresencasSecretario, editarMembroSecretario, editarDepartamentoMembro, atualizarAtividade, getPublico
+    updatePerfil, updateFoto, gerarFichaMembroPDF, gerarPDFMembrosSecretario, gerarPDFBatismosSecretario,
+ ger9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8, editarMembroSecretario, editarDepartamentoMembro, atualizarAtividade, marcarOffline, getPublico
 };

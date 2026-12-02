@@ -32,6 +32,7 @@ router.delete("/:id", c.remove);
 // Edição do próprio perfil
 router.put("/:id/perfil", c.updatePerfil);
 router.post("/:id/atividade", c.atualizarAtividade);
+router.post("/:id/offline", c.marcarOffline);
 router.post("/:id/foto", c.updateFoto);
 
 module.exports = router;

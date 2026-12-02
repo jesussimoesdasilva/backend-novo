@@ -28,12 +28,12 @@ async function listContactos(igrejaId, meuId) {
   });
 
   const agora = new Date();
-  const DOIS_MINUTOS = 2 * 60 * 1000;
+  const TEMPO_ONLINE = 45 * 1000;
 
   return membros.map(m => {
     const ultima = ultimasMensagens.find(u => u.deId === m.id);
     const isOnline = m.ultimaAtividade 
-      ? (agora - new Date(m.ultimaAtividade)) < DOIS_MINUTOS 
+      ? (agora - new Date(m.ultimaAtividade)) < TEMPO_ONLINE 
       : false;
 
     return {
