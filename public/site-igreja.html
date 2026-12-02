@@ -1895,12 +1895,19 @@ async function atualizarListaContactos() {
     const dados = await r.json();
     if (!Array.isArray(dados)) return;
 
-    // Só redesenha se os dados mudaram (para não piscar a lista sem razão)
     const dadosAntigos = JSON.stringify(contactosChat);
     const dadosNovos = JSON.stringify(dados);
     if (dadosAntigos !== dadosNovos) {
       contactosChat = dados;
       renderizarContactosChat();
+    }
+    if (contactoAtual) {
+      const cAtual = contactosChat.find(c => c.id === contactoAtual.id);
+      const elSt = document.getElementById('statusChatCab');
+      if (cAtual && elSt) {
+        elSt.textContent = cAtual.isOnline ? '● Online agora' : '● Offline';
+        elSt.style.color = cAtual.isOnline ? '#16a34a' : '#64748b';
+      }
     }
   } catch (e) { console.error("Erro ao atualizar contactos:", e); }
 }
@@ -1950,33 +1957,32 @@ function renderizarContactosChat(filtroChat = '') {
 async function abrirConversa(id, nome, foto) {
   contactoAtual = { id, nome, foto };
   
-  // Limpa o contador de mensagens não lidas na lista de contactos (o número vermelho)
   const contactoNaLista = contactosChat.find(c => c.id === id);
   if (contactoNaLista) contactoNaLista.naoLidas = 0;
   
-  // Redesenha a lista imediatamente (o número desaparece)
   renderizarContactosChat();
-  
-  // Marca as mensagens deste contacto como lidas no servidor
   await marcarComoLidas(membroLogado.id, id);
-  
-  // Atualiza o menu superior (o ponto vermelho do menu)
   verificarMensagensNaoLidas();
   
-  // Adiciona a classe que esconde a lista e mostra a conversa no telemóvel
   document.getElementById('chatContainer').classList.add('mostrar-conversa');
   
-      // Atualiza o cabeçalho com o nome da pessoa
   const fotoSegura = JSON.stringify(foto || '');
   const nomeSeguro = JSON.stringify(nome);
-  
+  const estaOnline = Boolean(contactoNaLista && contactoNaLista.isOnline);
+  const statusCab = estaOnline
+    ? '<span id="statusChatCab" style="display:block;font-size:12px;color:#16a34a;font-weight:700;">● Online agora</span>'
+    : '<span id="statusChatCab" style="display:block;font-size:12px;color:#64748b;font-weight:600;">● Offline</span>';
+
   document.getElementById('chatHeaderNome').innerHTML = `
   <div onclick='event.stopPropagation(); abrirFotoMembro(${fotoSegura}, ${nomeSeguro})' style="display:flex; align-items:center; gap:12px; cursor:pointer; width:100%;">
     ${foto 
       ? `<img src="${foto}" class="chat-avatar" style="width:45px;height:45px; border: 2px solid var(--gold);">` 
       : `<div class="chat-avatar" style="width:45px;height:45px; font-size:18px;">${nome.charAt(0)}</div>`
     }
-    <strong style="font-size: 18px;">${nome}</strong>
+    <div>
+      <strong style="font-size: 18px; display:block;">${nome}</strong>
+      ${statusCab}
+    </div>
   </div>
 `;
   
@@ -3126,6 +3132,7 @@ function sairMembro() {
   document.getElementById('chatArea').innerHTML = '<p style="text-align:center;color:#64748b">Faça login para conversar com a liderança.</p>';
   if (intervalChat) clearInterval(intervalChat);
   if (intervalContactos) clearInterval(intervalContactos);
+  if (heartbeatInterval) clearInterval(heartbeatInterval);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
