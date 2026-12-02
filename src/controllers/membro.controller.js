@@ -609,21 +609,16 @@ async function editarDepartamentoMembro(req, res) {
   }
 }
 
-async function atualizarAtividade(req, res, next) {
-  try {
-    await membroService.atualizarAtividade(req.params.id);
-    res.json({ ok: true });
-  } catch (err) { next(err); }
+async function atualizarAtividade(req, res) {
+  const chatService = require("../services/chat.service");
+  chatService.registarAtividadeChat(req.params.id);
+  res.json({ ok: true });
 }
 
-async function marcarOffline(req, res, next) {
-  try {
-    await prisma.membro.update({
-      where: { id: Number(req.params.id) },
-      data: { ultimaAtividade: new Date(0) }
-    });
-    res.json({ ok: true });
-  } catch (err) { next(err); }
+async function marcarOffline(req, res) {
+  const chatService = require("../services/chat.service");
+  chatService.marcarOfflineChat(req.params.id);
+  res.json({ ok: true });
 }
 
 async function getPublico(req, res) {

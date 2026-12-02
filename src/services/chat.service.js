@@ -1,5 +1,21 @@
 const prisma = require("../config/prisma");
 
+// Guarda o timestamp (ms) da última atividade de cada membroId em memória
+const utilizadoresAtivos = new Map();
+const TEMPO_ONLINE = 60 * 1000; // 60 segundos
+
+function registarAtividadeChat(membroId) {
+  const id = Number(membroId);
+  if (!id || isNaN(id)) return;
+  utilizadoresAtivos.set(id, Date.now());
+}
+
+function marcarOfflineChat(membroId) {
+  const id = Number(membroId);
+  if (!id || isNaN(id)) return;
+  utilizadoresAtivos.delete(id);
+}
+
 async function listContactos(igrejaId, meuId) {
   const idIgreja = Number(igrejaId);
   const idMeu = Number(meuId);
@@ -12,12 +28,11 @@ async function listContactos(igrejaId, meuId) {
 
   const membros = await prisma.membro.findMany({
     where: whereMembros,
-    select: { 
-      id: true, 
-      nome: true, 
-      foto: true, 
-      cargo: true,
-      ultimaAtividade: true
+    select: {
+      id: true,
+      nome: true,
+      foto: true,
+      cargo: true
     }
   });
 
@@ -33,13 +48,11 @@ async function listContactos(igrejaId, meuId) {
     : [];
 
   const agora = Date.now();
-  const TEMPO_ONLINE = 60 * 1000;
 
   return membros.map(m => {
     const ultima = ultimasMensagens.find(u => u.deId === m.id);
-    const isOnline = m.ultimaAtividade 
-      ? (agora - new Date(m.ultimaAtividade).getTime()) < TEMPO_ONLINE 
-      : false;
+    const ultimaAtiv = utilizadoresAtivos.get(m.id) || 0;
+    const isOnline = (agora - ultimaAtiv) < TEMPO_ONLINE;
 
     return {
       id: m.id,
@@ -125,23 +138,13 @@ async function contarNaoLidasPorContacto(igrejaId, meuId) {
   }));
 }
 
-async function registarAtividadeChat(membroId) {
-  const id = Number(membroId);
-  if (!id || isNaN(id)) return;
-  try {
-    await prisma.membro.update({
-      where: { id },
-      data: { ultimaAtividade: new Date() }
-    });
-  } catch (e) {}
-}
-
-module.exports = { 
-  listContactos, 
-  listMensagens, 
-  createMensagem, 
-  marcarLidas, 
+module.exports = {
+  listContactos,
+  listMensagens,
+  createMensagem,
+  marcarLidas,
   contarNaoLidas,
   contarNaoLidasPorContacto,
-  registarAtividadeChat 
+  registarAtividadeChat,
+  marcarOfflineChat
 };
