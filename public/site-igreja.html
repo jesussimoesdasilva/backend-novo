@@ -2338,6 +2338,12 @@ async function carregar() {
     if (!igreja) return document.getElementById('conteudoPrincipal').innerHTML = '<div style="text-align:center;color:red">Igreja não encontrada</div>';
 
     igrejaIdAtual = igreja.id;
+    const isCatolica = (igreja.tipo && String(igreja.tipo).toUpperCase().includes('CATOLIC')) ||
+                       (igreja.denominacao && String(igreja.denominacao).toUpperCase().includes('CATOLIC')) ||
+                       /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igreja.nome + ' ' + (igreja.descricao || ''));
+
+    window.termoGrupo = isCatolica ? 'Grupo / Movimento' : 'Departamento';
+    window.termoSector = isCatolica ? 'Comunidade / Núcleo' : 'Sector';
 
     if (igreja.corFundo) document.body.style.background = igreja.corFundo;
 
@@ -2447,7 +2453,7 @@ async function carregar() {
               <div class="depto-lider-box">
                 ${d.lider.foto ? `<img src="${d.lider.foto}" class="depto-lider-foto">` : `<div class="depto-lider-letra">${d.lider.nome.charAt(0)}</div>`}
                 <div class="depto-lider-texto">
-                  <span>Líder do Depto</span>
+                  <span>${isCatolica ? 'Responsável do Grupo' : 'Líder do Depto'}</span>
                   <strong>${d.lider.nome}</strong>
                 </div>
               </div>
@@ -2458,16 +2464,16 @@ async function carregar() {
             <div class="depto-card-premium">
               <div class="depto-card-icon">${d.icone || '🏛️'}</div>
               <h4 class="depto-card-title">${d.nome}</h4>
-              <p class="depto-card-desc">${d.descricao || 'Departamento da nossa igreja.'}</p>
+              <p class="depto-card-desc">${d.descricao || (isCatolica ? 'Grupo / Movimento da nossa paróquia.' : 'Departamento da nossa igreja.')}</p>
               
               ${liderDeptoHtml}
               
               <div class="depto-stats">
-                👥 Setores: <span>${d._count?.sectores || 0}</span>
+                👥 ${isCatolica ? 'Comunidades / Núcleos' : 'Setores'}: <span>${d._count?.sectores || 0}</span>
               </div>
               
               <button class="btn-depto-sectores" onclick="abrirModalSectores(${d.id}, '${d.nome.replace(/'/g,"\\'")}')">
-                <span>Ver Sectores</span>
+                <span>${isCatolica ? 'Ver Comunidades / Grupo' : 'Ver Sectores'}</span>
                 <span>➔</span>
               </button>
             </div>
@@ -3290,13 +3296,28 @@ async function abrirModalSectores(deptoId, deptoNome) {
   deptoAtual = { id: deptoId, nome: deptoNome };
   document.getElementById('sectoresDeptoNome').textContent = deptoNome;
   document.getElementById('modalSectores').style.display = 'flex';
+
+  const tGrupo = window.termoGrupo || 'Departamento';
+  const tSector = window.termoSector || 'Sector';
+
+  const subModal = document.querySelector('#modalSectores .modal-header p');
+  if (subModal) subModal.textContent = 'Escolha uma ' + tSector.toLowerCase() + ' ou o chat geral';
+
+  const lblLider = document.querySelector('#liderDeptoModal > div:first-child');
+  if (lblLider) lblLider.textContent = (tGrupo === 'Departamento' ? 'Líder do ' : 'Responsável do ') + tGrupo + ':';
+
+  const btnGal = document.querySelector('#modalSectores .btn-chat-geral');
+  if (btnGal) btnGal.innerHTML = '📸 Galeria do ' + tGrupo;
+
+  const titSec = document.querySelector('#modalSectores .sector-list-title');
+  if (titSec) titSec.textContent = tGrupo === 'Departamento' ? 'Sectores' : 'Comunidades / Núcleos';
   
   const btnGeral = document.getElementById('btnChatGeralDepto');
   btnGeral.innerHTML = `💬 Chat Geral do ${deptoNome}`;
   btnGeral.onclick = () => abrirChatGrupo('depto', deptoId, deptoNome);
 
   const div = document.getElementById('listaSectoresModal');
-  div.innerHTML = '<p style="text-align:center;color:#94a3b8;">A carregar sectores...</p>';
+  div.innerHTML = '<p style="text-align:center;color:#94a3b8;">A carregar...</p>';
   
   const divLider = document.getElementById('liderDeptoModal');
   const divLiderInfo = document.getElementById('liderDeptoInfo');
@@ -3315,7 +3336,7 @@ async function abrirModalSectores(deptoId, deptoNome) {
     }
 
     if (!depto.sectores || depto.sectores.length === 0) {
-      div.innerHTML = '<p style="text-align:center; color:#94a3b8;">Nenhum sector criado neste departamento.</p>';
+      div.innerHTML = '<p style="text-align:center; color:#94a3b8;">Nenhum registo criado neste ' + tGrupo.toLowerCase() + '.</p>';
       return;
     }
 
@@ -3324,7 +3345,7 @@ async function abrirModalSectores(deptoId, deptoNome) {
         ${s.lider && s.lider.foto ? `<img src="${s.lider.foto}">` : `<div class="letra">${s.lider ? s.lider.nome.charAt(0) : '?'}</div>`}
         <div class="sector-info">
           <h4>📍 ${s.nome}</h4>
-          <p>Líder: ${s.lider ? s.lider.nome : 'A definir'} | ${s._count?.membros || 0} Membros</p>
+          <p>${tGrupo === 'Departamento' ? 'Líder' : 'Responsável'}: ${s.lider ? s.lider.nome : 'A definir'} | ${s._count?.membros || 0} Membros</p>
         </div>
         <div class="sector-actions">
           <button class="btn-galeria-premium" onclick="abrirGaleriaAtividade(${s.id}, '${s.nome}')">📸 Galeria</button>
@@ -3333,7 +3354,7 @@ async function abrirModalSectores(deptoId, deptoNome) {
       </div>
     `).join('');
   } catch (e) {
-    div.innerHTML = '<p style="color:#dc2626; text-align:center;">Erro ao carregar sectores.</p>';
+    div.innerHTML = '<p style="color:#dc2626; text-align:center;">Erro ao carregar registos.</p>';
   }
 }
 
