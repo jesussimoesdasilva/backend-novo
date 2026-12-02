@@ -3156,9 +3156,12 @@ async function carregarMinhasEscalas() {
   if (!div || !membroLogado) return;
   try {
     const r = await fetch('/api/presencas/escala/membro/' + membroLogado.id);
-    const lista = await r.json();
-    if (!Array.isArray(lista) || !lista.length) {
-      div.innerHTML = '<p style="color:#64748b;font-size:13px;">Ainda não estás escalado para nenhum culto.</p>';
+    const listaBruta = await r.json();
+    const hojeInicio = new Date();
+    hojeInicio.setHours(0, 0, 0, 0);
+    const lista = Array.isArray(listaBruta) ? listaBruta.filter(e => new Date(e.data) >= hojeInicio) : [];
+    if (!lista.length) {
+      div.innerHTML = '<p style="color:#64748b;font-size:13px;">Nenhuma escala ativa para os próximos dias.</p>';
       return;
     }
     div.innerHTML = lista.map(e => {
