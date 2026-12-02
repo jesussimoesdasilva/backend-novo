@@ -4,6 +4,8 @@ async function listContactos(req, res, next) {
   try {
     const { igrejaId } = req.params;
     const { meuId, comNaoLidas } = req.query;
+
+    if (meuId) await service.registarAtividadeChat(meuId);
     
     const contactos = await service.listContactos(igrejaId, meuId);
     
@@ -16,11 +18,6 @@ async function listContactos(req, res, next) {
       contactos.forEach(c => { c.naoLidas = 0; });
     }
 
-    // ORDENAÇÃO: 4 grupos
-    // 0º - Tem SMS + Online (mais SMS primeiro)
-    // 1º - Tem SMS + Offline (mais SMS primeiro)
-    // 2º - Sem SMS + Online (alfabético)
-    // 3º - Sem SMS + Offline (alfabético)
     contactos.sort((a, b) => {
       const temSMS_A = a.naoLidas > 0;
       const temSMS_B = b.naoLidas > 0;
@@ -30,12 +27,9 @@ async function listContactos(req, res, next) {
 
       if (grupoA !== grupoB) return grupoA - grupoB;
 
-      // Dentro do mesmo grupo:
       if (temSMS_A) {
-        // Grupos 0 e 1: mais SMS primeiro
         if (a.naoLidas !== b.naoLidas) return b.naoLidas - a.naoLidas;
       }
-      // Grupos 2 e 3 (e empate de SMS nos grupos 0 e 1): alfabético
       return a.nome.localeCompare(b.nome);
     });
     
@@ -46,6 +40,7 @@ async function listContactos(req, res, next) {
 async function listMensagens(req, res, next) {
   try { 
     const { deId, paraId } = req.query;
+    if (deId) await service.registarAtividadeChat(deId);
     res.json(await service.listMensagens(deId, paraId)); 
   } catch (err) { next(err); }
 }
@@ -54,6 +49,7 @@ async function enviar(req, res, next) {
   try {
     const { deId, paraId, texto } = req.body;
     if (!deId || !paraId || !texto) return res.status(400).json({ error: true, message: "Dados incompletos" });
+    await service.registarAtividadeChat(deId);
     res.status(201).json(await service.createMensagem(req.params.igrejaId, deId, paraId, texto));
   } catch (err) { next(err); }
 }
@@ -61,6 +57,7 @@ async function enviar(req, res, next) {
 async function marcarLidas(req, res, next) {
   try {
     const { deId, paraId } = req.body;
+    if (deId) await service.registarAtividadeChat(deId);
     await service.marcarLidas(deId, paraId);
     res.json({ ok: true });
   } catch (err) { next(err); }
@@ -68,6 +65,7 @@ async function marcarLidas(req, res, next) {
 
 async function contarNaoLidas(req, res, next) {
   try { 
+    if (req.query.meuId) await service.registarAtividadeChat(req.query.meuId);
     res.json({ count: await service.contarNaoLidas(req.params.igrejaId, req.query.meuId) }); 
   } catch (err) { next(err); }
 }

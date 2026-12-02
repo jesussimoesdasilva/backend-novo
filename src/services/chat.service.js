@@ -118,11 +118,21 @@ async function contarNaoLidasPorContacto(igrejaId, meuId) {
   }));
 }
 
+async function registarAtividadeChat(membroId) {
+  if (!membroId) return;
+  try {
+    await prisma.membro.update({
+      where: { id: Number(membroId) },
+      data: { ultimaAtividade: new Date() }
+    });
+  } catch (e) {}
+}
+
 module.exports = { 
   listContactos, 
   listMensagens, 
   createMensagem, 
   marcarLidas, 
   contarNaoLidas,
-  contarNaoLidasPorContacto 
+  contarNaoLidasPorContacto, registarAtividadeChat 
 };
