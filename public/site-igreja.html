@@ -530,7 +530,7 @@ footer strong{color:#f2d27c}
         <button onclick="scrollToId('inicio')">Início</button>
         <button onclick="scrollToId('sobre')">Sobre</button>
         <button id="menuBtnPastor" onclick="scrollToId('pastor')">Pastor</button>
-        <button onclick="scrollToId('departamentos')">Grupo/Departamentos</button>
+        <button id="menuBtnDeptos" onclick="scrollToId('departamentos')">Departamentos</button>
         <button onclick="scrollToId('agenda')">Agenda</button>
         <button onclick="scrollToId('midia')">Mídia</button>
         <button onclick="scrollToId('avisos')">Avisos</button>
@@ -560,8 +560,8 @@ footer strong{color:#f2d27c}
 <div class="stats-section" id="statsSection">
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-icon-wrap blue">👥</div><div class="stat-info"><div class="stat-number" id="totalMembros">0</div><div class="stat-label">Membros Ativos</div></div></div>
-    <div class="stat-card"><div class="stat-icon-wrap gold">🏢</div><div class="stat-info"><div class="stat-number" id="totalDeptos">0</div><div class="stat-label">Departamentos</div></div></div>
-    <div class="stat-card"><div class="stat-icon-wrap green">🎯</div><div class="stat-info"><div class="stat-number" id="totalSectores">0</div><div class="stat-label">Sectores</div></div></div>
+ <div class="stat-card"><div class="stat-icon-wrap gold">🏢</div><div class="stat-info"><div class="stat-number" id="totalDeptos">0</div><div class="stat-label" id="statLabelDeptos">Departamentos</div></div></div>
+ <div class="stat-card"><div class="stat-icon-wrap green">🎯</div><div class="stat-info"><div class="stat-number" id="totalSectores">0</div><div class="stat-label" id="statLabelSectores">Sectores</div></div></div>
     <div class="stat-card"><div class="stat-icon-wrap purple">📅</div><div class="stat-info"><div class="stat-number" id="totalEventos">0</div><div class="stat-label">Eventos</div></div></div>
   </div>
 </div>
@@ -2347,6 +2347,10 @@ async function carregar() {
 
     const btnMenuPastor = document.getElementById('menuBtnPastor');
     if (btnMenuPastor) btnMenuPastor.textContent = isCatolica ? 'Pároco / Padre' : 'Pastor';
+	const btnMenuDeptos = document.getElementById('menuBtnDeptos');
+	if (btnMenuDeptos) btnMenuDeptos.textContent = isCatolica ? 'Grupos / Movimentos' : 'Departamentos';
+ 	if (document.getElementById('statLabelDeptos')) document.getElementById('statLabelDeptos').textContent = isCatolica ? 'Grupos / Movimentos' : 'Departamentos';
+ 	if (document.getElementById('statLabelSectores')) document.getElementById('statLabelSectores').textContent = isCatolica ? 'Comunidades / Núcleos' : 'Sectores';
 
     if (igreja.corFundo) document.body.style.background = igreja.corFundo;
 
@@ -2408,7 +2412,7 @@ async function carregar() {
       if (pastores.length > 0) {
         htmlPastores = pastores.map(p => `
           <section id="pastor">
-            <h3 style="text-align:center;color:#071b36;margin-bottom:20px">O nosso <span style="color:#d7ad4b">Pastor</span></h3>
+            <h3 style="text-align:center;color:#071b36;margin-bottom:20px">O nosso <span style="color:#d7ad4b">${isCatolica ? 'Pároco / Padre' : 'Pastor'}</span></h3>
             <div class="pastor-section">
               <div class="pastor-grid">
                 <div class="pastor-img-wrap">
@@ -2485,7 +2489,7 @@ async function carregar() {
 
         htmlDepartamentos = `
           <div class="depto-header-title">
-            <h3>Os nossos <span>Grupos/Departamentos</span></h3>
+            <h3>Os nossos <span>${isCatolica ? 'Grupos / Movimentos' : 'Departamentos'}</span></h3>
             <p>Juntos servindo a Deus e ao próximo</p>
           </div>
           <div class="carousel-wrapper">
