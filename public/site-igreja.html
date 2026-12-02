@@ -627,7 +627,7 @@ footer strong{color:#f2d27c}
     
     <div class="member-card">
   <h3>⛪ Onde Sirvo</h3>
-  <p><b>Departamento:</b> <span id="infoDepto"></span></p>
+  <p><b id="labelInfoDepto">Departamento:</b> <span id="infoDepto"></span></p>
   <div id="infoSectores" style="margin-bottom: 20px;"></div>
   <!-- MINHAS ESCALAS DE SERVIÇO -->
   <div style="border-top: 1px solid #e2e8f0; padding-top: 15px; margin-bottom: 20px;">
@@ -3054,13 +3054,18 @@ if (membroLogado.cargo) {
   } else if (membroLogado.sectores && membroLogado.sectores.length > 0 && membroLogado.sectores[0].departamento) {
     nomeDepto = membroLogado.sectores[0].departamento.nome;
   }
+  const tGrupo = window.termoGrupo || 'Departamento';
+  const tSector = (window.termoSector || 'Sector').toLowerCase();
+  if (document.getElementById('labelInfoDepto')) {
+    document.getElementById('labelInfoDepto').textContent = tGrupo + ':';
+  }
   document.getElementById('infoDepto').textContent = nomeDepto;
 
   let sectoresHtml = '';
   if (membroLogado.sectores && membroLogado.sectores.length > 0) {
-    sectoresHtml = membroLogado.sectores.map(s => `<span class="tag">${s.sector ? s.sector.nome : s.nome}</span>`).join('');
+    sectoresHtml = membroLogado.sectores.map(s => '<span class="tag">' + (s.sector ? s.sector.nome : s.nome) + '</span>').join('');
   } else {
-    sectoresHtml = '<p style="color:#64748b;font-size:13px">Ainda não pertence a nenhum sector.</p>';
+    sectoresHtml = '<p style="color:#64748b;font-size:13px">Ainda não pertence a nenhuma ' + tSector + '.</p>';
   }
   document.getElementById('infoSectores').innerHTML = sectoresHtml;
 
@@ -3075,7 +3080,7 @@ if (membroLogado.cargo) {
   document.getElementById('cartaoNumero').textContent = '#' + String(numMembro).padStart(5, '0');
   document.getElementById('cartaoNome').textContent = membroLogado.nome;
   document.getElementById('cartaoCargo').textContent = membroLogado.cargo || 'Membro';
-  document.getElementById('cartaoDepto').textContent = 'Depto: ' + nomeDepto;
+  document.getElementById('cartaoDepto').textContent = (tGrupo === 'Departamento' ? 'Depto: ' : 'Grupo: ') + nomeDepto;
     const hostQr = 'api.qrserver' + '.com';
   const qrApi = 'https://' + hostQr + '/v1/create-qr-code/?size=150x150&data=';
   document.getElementById('cartaoQrCode').src = qrApi + encodeURIComponent(urlValidacao);
