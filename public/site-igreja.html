@@ -529,7 +529,7 @@ footer strong{color:#f2d27c}
       <div class="menu-links" id="menuLinks">
         <button onclick="scrollToId('inicio')">Início</button>
         <button onclick="scrollToId('sobre')">Sobre</button>
-        <button onclick="scrollToId('pastor')">Pastor</button>
+        <button id="menuBtnPastor" onclick="scrollToId('pastor')">Pastor</button>
         <button onclick="scrollToId('departamentos')">Grupo/Departamentos</button>
         <button onclick="scrollToId('agenda')">Agenda</button>
         <button onclick="scrollToId('midia')">Mídia</button>
@@ -2344,6 +2344,9 @@ async function carregar() {
 
     window.termoGrupo = isCatolica ? 'Grupo / Movimento' : 'Departamento';
     window.termoSector = isCatolica ? 'Comunidade / Núcleo' : 'Sector';
+
+    const btnMenuPastor = document.getElementById('menuBtnPastor');
+    if (btnMenuPastor) btnMenuPastor.textContent = isCatolica ? 'Pároco / Padre' : 'Pastor';
 
     if (igreja.corFundo) document.body.style.background = igreja.corFundo;
 
