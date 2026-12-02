@@ -1,11 +1,17 @@
 const prisma = require("../config/prisma");
 
 async function listContactos(igrejaId, meuId) {
+  const idIgreja = Number(igrejaId);
+  const idMeu = Number(meuId);
+  if (!idIgreja || isNaN(idIgreja)) return [];
+
+  const whereMembros = { igrejaId: idIgreja };
+  if (idMeu && !isNaN(idMeu)) {
+    whereMembros.id = { not: idMeu };
+  }
+
   const membros = await prisma.membro.findMany({
-    where: { 
-      igrejaId: Number(igrejaId),
-      id: { not: Number(meuId) }
-    },
+    where: whereMembros,
     select: { 
       id: true, 
       nome: true, 
@@ -15,25 +21,24 @@ async function listContactos(igrejaId, meuId) {
     }
   });
 
-  const ultimasMensagens = await prisma.mensagem.groupBy({
-    by: ['deId'],
-    where: {
-      igrejaId: Number(igrejaId),
-      OR: [
-        { deId: Number(meuId) },
-        { paraId: Number(meuId) }
-      ]
-    },
-    _max: { criadoEm: true }
-  });
+  const ultimasMensagens = (idMeu && !isNaN(idMeu))
+    ? await prisma.mensagem.groupBy({
+        by: ['deId'],
+        where: {
+          igrejaId: idIgreja,
+          OR: [{ deId: idMeu }, { paraId: idMeu }]
+        },
+        _max: { criadoEm: true }
+      })
+    : [];
 
-  const agora = new Date();
-  const TEMPO_ONLINE = 45 * 1000;
+  const agora = Date.now();
+  const TEMPO_ONLINE = 60 * 1000;
 
   return membros.map(m => {
     const ultima = ultimasMensagens.find(u => u.deId === m.id);
     const isOnline = m.ultimaAtividade 
-      ? (agora - new Date(m.ultimaAtividade)) < TEMPO_ONLINE 
+      ? (agora - new Date(m.ultimaAtividade).getTime()) < TEMPO_ONLINE 
       : false;
 
     return {
@@ -88,6 +93,7 @@ async function marcarLidas(deId, paraId) {
 }
 
 async function contarNaoLidas(igrejaId, meuId) {
+  if (!meuId || isNaN(Number(meuId))) return 0;
   return await prisma.mensagem.count({
     where: {
       igrejaId: Number(igrejaId),
@@ -98,6 +104,7 @@ async function contarNaoLidas(igrejaId, meuId) {
 }
 
 async function contarNaoLidasPorContacto(igrejaId, meuId) {
+  if (!meuId || isNaN(Number(meuId))) return [];
   const mensagens = await prisma.mensagem.findMany({
     where: {
       igrejaId: Number(igrejaId),
@@ -119,10 +126,11 @@ async function contarNaoLidasPorContacto(igrejaId, meuId) {
 }
 
 async function registarAtividadeChat(membroId) {
-  if (!membroId) return;
+  const id = Number(membroId);
+  if (!id || isNaN(id)) return;
   try {
     await prisma.membro.update({
-      where: { id: Number(membroId) },
+      where: { id },
       data: { ultimaAtividade: new Date() }
     });
   } catch (e) {}
@@ -134,5 +142,6 @@ module.exports = {
   createMensagem, 
   marcarLidas, 
   contarNaoLidas,
-  contarNaoLidasPorContacto, registarAtividadeChat 
+  contarNaoLidasPorContacto,
+  registarAtividadeChat 
 };
