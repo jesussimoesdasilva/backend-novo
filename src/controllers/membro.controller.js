@@ -649,6 +649,6 @@ async function getPublico(req, res) {
 module.exports = {
   publicRegister, login, verificarTelefone, verCodigo, redefinirSenhaComCodigo,
   list, create, aprovar, promover, setSectores, resetPassword, remove,
-    updatePerfil, updateFoto, gerarFichaMembroPDF, gerarPDFMembrosSecretario, gerarPDFBatismosSecretario,
- ger9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8, editarMembroSecretario, editarDepartamentoMembro, atualizarAtividade, marcarOffline, getPublico
+  updatePerfil, updateFoto, gerarFichaMembroPDF, gerarPDFMembrosSecretario, gerarPDFBatismosSecretario,
+  gerarPDFPresencasSecretario, editarMembroSecretario, editarDepartamentoMembro, atualizarAtividade, marcarOffline, getPublico
 };
