@@ -307,9 +307,9 @@ async function gerarFichaMembroPDF(req, res) {
     doc.text(`Certificamos, para os devidos efeitos, que a presente Ficha Individual se destina a comprovar a situação do membro para fins de ${textoFinalidade}.`, 40, footerY, { align: 'justify', width: 520 });
     
     // Define o título com base no tipo de igreja
-    const isCatolica = membro.igreja.isCatolica;
-    const tituloAssinatura = isCatolica ? 'O Padre' : 'O Pastor';
-    const tituloCargo = isCatolica ? 'Padre' : 'Pastor';
+    const isCatolica = Boolean(membro.igreja.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(membro.igreja.nome || '');
+    const tituloAssinatura = isCatolica ? 'O Pároco' : 'O Pastor';
+    const tituloCargo = isCatolica ? 'Pároco' : 'Pastor';
 
     const centroX = 40 + (520 / 2);
     doc.fillColor('#020617').font('Helvetica-Bold').fontSize(11);
@@ -414,9 +414,9 @@ async function gerarPDFMembrosSecretario(req, res) {
     let footerY = 680; // <-- Aumentado para descer a assinatura
     
     // Define o título com base no tipo de igreja
-    const isCatolica = igreja.isCatolica;
-    const tituloAssinatura = isCatolica ? 'O Padre' : 'O Pastor';
-    const tituloCargo = isCatolica ? 'Padre' : 'Pastor';
+    const isCatolica = Boolean(igreja.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igreja.nome || '');
+    const tituloAssinatura = isCatolica ? 'O Pároco' : 'O Pastor';
+    const tituloCargo = isCatolica ? 'Pároco' : 'Pastor';
 
     const centroX = 40 + (520 / 2);
     doc.fillColor('#020617').font('Helvetica-Bold').fontSize(11);
@@ -486,9 +486,9 @@ async function gerarPDFBatismosSecretario(req, res) {
         let footerY = 680;
     
     // Define o título com base no tipo de igreja
-    const isCatolica = igreja.isCatolica;
-    const tituloAssinatura = isCatolica ? 'O Padre' : 'O Pastor';
-    const tituloCargo = isCatolica ? 'Padre' : 'Pastor';
+    const isCatolica = Boolean(igreja.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igreja.nome || '');
+    const tituloAssinatura = isCatolica ? 'O Pároco' : 'O Pastor';
+    const tituloCargo = isCatolica ? 'Pároco' : 'Pastor';
 
     const centroX = 40 + (520 / 2);
     doc.fillColor('#020617').font('Helvetica-Bold').fontSize(11);
