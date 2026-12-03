@@ -279,7 +279,6 @@ async function gerarFichaMembroPDF(req, res) {
     y += 10;
     doc.fillColor('#020617').rect(40, y, 520, 40).fill();
     doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11);
-    const isCatFicha = Boolean(membro.igreja.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(membro.igreja.nome || '');
     const labelDepto = isCatFicha ? 'GRUPO' : 'DEPARTAMENTO';
     const semDepto = isCatFicha ? 'Sem grupo' : 'Sem departamento';
     doc.text(`${labelDepto}: ${membro.departamento ? membro.departamento.nome : semDepto}`, 50, y + 15);
