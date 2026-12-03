@@ -250,11 +250,12 @@ async function gerarFichaMembroPDF(req, res) {
     doc.text(`Nascimento: ${membro.dataNascimento ? new Date(membro.dataNascimento).toLocaleDateString('pt-PT') : '-'}`, 160, y + 70);
     doc.text(`Endereço: ${membro.endereco || '-'}`, 160, y + 85);
 
-    // Sectores
+    const isCatFicha = Boolean(membro.igreja.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(membro.igreja.nome || '');
+    // Sectores / Comunidades
     const nomesSectores = membro.sectores && membro.sectores.length > 0 
       ? membro.sectores.map(s => s.nome).join(', ') 
       : 'Nenhum';
-    doc.text(`Sectores: ${nomesSectores}`, 160, y + 100);
+    doc.text(`${isCatFicha ? 'Comunidades / Equipas' : 'Sectores'}: ${nomesSectores}`, 160, y + 100);
 
        // Sacramentos (4 linhas extra)
     y += 130;
@@ -273,11 +274,15 @@ async function gerarFichaMembroPDF(req, res) {
 
     doc.text(`Casamento: ${membro.dataCasamento ? new Date(membro.dataCasamento).toLocaleDateString('pt-PT') : '-'}`, 50, y); y += 15;
     doc.text(`Óbito: ${membro.dataObito ? new Date(membro.dataObito).toLocaleDateString('pt-PT') : '-'}`, 50, y); y += 15;
-    // Departamento e Cargo
+   
+    // Departamento / Grupo e Cargo
     y += 10;
     doc.fillColor('#020617').rect(40, y, 520, 40).fill();
     doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11);
-    doc.text(`DEPARTAMENTO: ${membro.departamento ? membro.departamento.nome : 'Sem departamento'}`, 50, y + 15);
+    const isCatFicha = Boolean(membro.igreja.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(membro.igreja.nome || '');
+    const labelDepto = isCatFicha ? 'GRUPO' : 'DEPARTAMENTO';
+    const semDepto = isCatFicha ? 'Sem grupo' : 'Sem departamento';
+    doc.text(`${labelDepto}: ${membro.departamento ? membro.departamento.nome : semDepto}`, 50, y + 15);
     doc.text(`CARGO: ${membro.cargo || 'Membro'}`, 350, y + 15);
 
     // Documentos
