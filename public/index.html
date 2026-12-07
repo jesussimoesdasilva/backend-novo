@@ -149,6 +149,14 @@
             text-transform: uppercase;
         }
     </style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#071b36">
+  <link rel="icon" href="/icon-app.svg" type="image/svg+xml">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
 </head>
 <body>
     <div class="glow"></div>

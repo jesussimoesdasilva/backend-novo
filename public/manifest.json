@@ -1,0 +1,49 @@
+{
+  "name": "Gestão Eclesiástica Digital",
+  "short_name": "Gestão Eclesiástica",
+  "description": "Sistema Oficial de Secretaria, Cartório Paroquial, Certidões, Tesouraria e Membresia.",
+    "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071b36",
+  "theme_color": "#071b36",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Painel do Secretário / Cartório",
+      "short_name": "Secretário",
+      "description": "Abrir gestão de membros, certidões e relatórios",
+      "url": "/painel-secretario.html",
+      "icons": [{ "src": "/icon-app.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Emitir Certidões Oficiais",
+      "short_name": "Certidões",
+      "description": "Emitir certidões de baptismo, crisma e casamento",
+      "url": "/painel-secretario.html?aba=certidoes",
+      "icons": [{ "src": "/icon-app.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Painel do Pároco / Pastor",
+      "short_name": "Liderança",
+      "description": "Aprovações financeiras e visão geral",
+      "url": "/painel-pastor.html",
+      "icons": [{ "src": "/icon-app.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Gestão de Património",
+      "short_name": "Património",
+      "description": "Inventário e controlo de bens da igreja",
+      "url": "/painel-patrimonio.html",
+      "icons": [{ "src": "/icon-app.svg", "sizes": "any" }]
+    }
+  ]
+}
