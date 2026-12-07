@@ -165,6 +165,14 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
 }
 
 </style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#071b36">
+  <link rel="icon" href="/icon-app.svg" type="image/svg+xml">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
 </head>
 <body>
 
@@ -227,6 +235,9 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
   
   <main class="main">
     <div class="topbar">
+      <div id="barraStatusRedeSub" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">
+        🟢 Online — Sincronizado
+      </div>
       <div><h2 id="pageTitle">Sobre</h2><p id="pageSub">Editar informação da igreja</p></div>
     </div>
 
@@ -668,6 +679,126 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
 
 <script>
 const API = '/api';
+// ===== MOTOR OFFLINE & SINCRONIZAÇÃO (SUBADMIN) =====
+const SUB_CACHE_KEY = 'sub_offline_cache_v1';
+const SUB_QUEUE_KEY = 'sub_offline_queue_v1';
+const _fetchOriginalSub = window.fetch.bind(window);
+
+function lerCacheSub() {
+  try { return JSON.parse(localStorage.getItem(SUB_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+}
+function guardarCacheSub(url, dados) {
+  try {
+    const c = lerCacheSub();
+    c[url] = dados;
+    localStorage.setItem(SUB_CACHE_KEY, JSON.stringify(c));
+  } catch (e) {}
+}
+function lerFilaSub() {
+  try { return JSON.parse(localStorage.getItem(SUB_QUEUE_KEY) || '[]'); } catch (e) { return []; }
+}
+function guardarFilaSub(fila) {
+  localStorage.setItem(SUB_QUEUE_KEY, JSON.stringify(fila));
+  atualizarBarraStatusRedeSub();
+}
+
+function atualizarBarraStatusRedeSub() {
+  const barra = document.getElementById('barraStatusRedeSub');
+  if (!barra) return;
+  const pendentes = lerFilaSub().length;
+  if (!navigator.onLine) {
+    barra.style.background = 'rgba(234,179,8,0.18)';
+    barra.style.color = '#facc15';
+    barra.style.borderColor = 'rgba(234,179,8,0.4)';
+    barra.textContent = pendentes > 0
+      ? '🟡 Modo Offline — ' + pendentes + ' alteração(ões) guardada(s)'
+      : '🟡 Modo Offline — Gestão Local';
+  } else if (pendentes > 0) {
+    barra.style.background = 'rgba(56,189,248,0.18)';
+    barra.style.color = '#38bdf8';
+    barra.style.borderColor = 'rgba(56,189,248,0.4)';
+    barra.textContent = '🔄 A sincronizar ' + pendentes + ' alteração(ões)...';
+  } else {
+    barra.style.background = 'rgba(16,185,129,0.15)';
+    barra.style.color = '#34d399';
+    barra.style.borderColor = 'rgba(16,185,129,0.3)';
+    barra.textContent = '🟢 Online — Sincronizado';
+  }
+}
+
+async function sincronizarFilaSub() {
+  if (!navigator.onLine) return;
+  const fila = lerFilaSub();
+  if (!fila.length) { atualizarBarraStatusRedeSub(); return; }
+  const restantes = [];
+  for (const item of fila) {
+    try {
+      const res = await _fetchOriginalSub(item.url, {
+        method: item.method,
+        headers: item.headers || { 'Content-Type': 'application/json' },
+        body: item.body
+      });
+      if (!res.ok && res.status >= 500) restantes.push(item);
+    } catch (e) {
+      restantes.push(item);
+    }
+  }
+  guardarFilaSub(restantes);
+  if (restantes.length === 0 && typeof toast === 'function') {
+    toast('✅ Alterações feitas offline sincronizadas com o servidor!');
+  }
+}
+
+window.fetch = async function(input, init) {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  const method = ((init && init.method) || 'GET').toUpperCase();
+  if (!url.startsWith('/api') || url.includes('/login')) return _fetchOriginalSub(input, init);
+
+  if (method === 'GET') {
+    try {
+      const res = await _fetchOriginalSub(input, init);
+      if (res.ok) {
+        const clone = res.clone();
+        clone.json().then(data => guardarCacheSub(url, data)).catch(() => {});
+      }
+      return res;
+    } catch (err) {
+      const cache = lerCacheSub();
+      return new Response(JSON.stringify(cache[url] !== undefined ? cache[url] : []), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+  } else {
+    const enfileirar = () => {
+      const fila = lerFilaSub();
+      fila.push({
+        url,
+        method,
+        headers: (init && init.headers) || { 'Content-Type': 'application/json' },
+        body: (init && init.body) || null
+      });
+      guardarFilaSub(fila);
+      if (typeof toast === 'function') {
+        toast('🟡 Guardado offline! Será enviado automaticamente quando a internet voltar.');
+      }
+      return new Response(JSON.stringify({ ok: true, offlineQueued: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    };
+    if (!navigator.onLine) return enfileirar();
+    try {
+      return await _fetchOriginalSub(input, init);
+    } catch (err) {
+      return enfileirar();
+    }
+  }
+};
+
+window.addEventListener('online', () => { atualizarBarraStatusRedeSub(); sincronizarFilaSub(); });
+window.addEventListener('offline', atualizarBarraStatusRedeSub);
+window.addEventListener('load', () => { atualizarBarraStatusRedeSub(); sincronizarFilaSub(); });
 const pathParts = window.location.pathname.split('/');
 const slug = pathParts[pathParts.length - 2];
 let igrejaAtual = null;
@@ -711,12 +842,32 @@ async function initLogin() {
 
 async function fazerLogin(e) {
   e.preventDefault();
-  const email = document.getElementById('loginEmail').value.trim();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
   const senha = document.getElementById('loginSenha').value;
   const err = document.getElementById('loginError');
   err.classList.remove('show');
+
+  const chaveOfflineSub = 'subadmin_auth_offline_' + slug;
+  const tentarEntrarOfflineSub = () => {
+    const salvo = JSON.parse(localStorage.getItem(chaveOfflineSub) || 'null');
+    if (salvo && salvo.email === email && salvo.hash === btoa(unescape(encodeURIComponent(senha)))) {
+      igrejaAtual = salvo.igreja;
+      localStorage.setItem('subadmin_' + slug, JSON.stringify(salvo.igreja));
+      mostrarPainel();
+      return true;
+    }
+    return false;
+  };
+
+  if (!navigator.onLine) {
+    if (tentarEntrarOfflineSub()) return;
+    err.textContent = '❌ Sem internet. Entre primeiro com rede neste computador para ativar o modo offline.';
+    err.classList.add('show');
+    return;
+  }
+
   try {
-    const r = await fetch(API + '/igrejas/login', {
+    const r = await _fetchOriginalSub(API + '/igrejas/login', {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ email, senha })
     });
@@ -725,9 +876,15 @@ async function fazerLogin(e) {
     if (d.igreja.slug !== slug) throw new Error('Login não pertence a esta igreja');
     igrejaAtual = d.igreja;
     localStorage.setItem('subadmin_' + slug, JSON.stringify(d.igreja));
+    localStorage.setItem(chaveOfflineSub, JSON.stringify({
+      email,
+      hash: btoa(unescape(encodeURIComponent(senha))),
+      igreja: d.igreja
+    }));
     mostrarPainel();
   } catch (e) {
-    err.textContent = '❌ ' + e.message;
+    if (tentarEntrarOfflineSub()) return;
+    err.textContent = '❌ ' + (e.message === 'Failed to fetch' ? 'Sem ligação à internet. Entre primeiro com rede para ativar o modo offline.' : e.message);
     err.classList.add('show');
   }
 }
