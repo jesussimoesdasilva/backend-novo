@@ -966,8 +966,8 @@
       const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
       const total = ativos.reduce((acc, b) => acc + (b.valor || 0), 0);
       let dados = ativos;
-      let titulo = 'Inventário Geral de Património (' + ativos.length + ' bens • ' + total.toLocaleString('pt-AO') + ' Kz)';
-      if (tipo === 'valor') titulo = 'Avaliação Patrimonial por Categoria (' + total.toLocaleString('pt-AO') + ' Kz)';
+      let titulo = 'Inventário Geral de Património (' + ativos.length + ' registos • ' + total.toLocaleString('pt-AO') + ' Kz)';
+      if (tipo === 'valor') titulo = 'Avaliação Patrimonial Detalhada (' + total.toLocaleString('pt-AO') + ' Kz)';
       if (tipo === 'emprestados') { dados = listaBens.filter(b => b.status === 'EMPRESTADO'); titulo = 'Relatório de Bens Emprestados'; }
       if (tipo === 'abates') { dados = listaBens.filter(b => b.status === 'ABATIDO'); titulo = 'Histórico de Abates Patrimoniais'; }
 
@@ -977,8 +977,24 @@
       const imgTag = logoSrc ? '<img src="' + logoSrc + '" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">' : '';
 
       const linhas = dados.length === 0
-        ? '<tr><td colspan="7" style="text-align:center;">Nenhum registo encontrado.</td></tr>'
-        : dados.map(b => '<tr><td>' + (b.codigoTombo || 'PAT #' + b.id) + '</td><td><strong>' + b.nome + '</strong> (' + (b.quantidade || 1) + ' un.)</td><td>' + b.categoria + '</td><td>' + b.localizacao + '</td><td>' + (b.origemAquisicao || 'Compra') + '</td><td>' + b.estado + '</td><td>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</td></tr>').join('');
+        ? '<tr><td colspan="9" style="text-align:center;">Nenhum registo encontrado.</td></tr>'
+        : dados.map(b => {
+            const qtd = Math.max(1, Number(b.quantidade || 1));
+            const vUnit = b.valorUnitario ? Number(b.valorUnitario) : (Number(b.valor || 0) / qtd);
+            const detBem = [b.marcaModelo, b.numeroSerie ? 'S/N: ' + b.numeroSerie : ''].filter(Boolean).join(' • ');
+            const detOrig = [b.fornecedorDoador, b.numeroDocumento ? 'Doc: ' + b.numeroDocumento : ''].filter(Boolean).join(' • ');
+            return '<tr>' +
+              '<td>' + (b.codigoTombo || 'PAT #' + b.id) + '</td>' +
+              '<td><strong>' + b.nome + '</strong>' + (detBem ? '<br><small style="color:#475569;">' + detBem + '</small>' : '') + '</td>' +
+              '<td style="text-align:center;">' + qtd + '</td>' +
+              '<td>' + b.categoria + '</td>' +
+              '<td>' + b.localizacao + (b.responsavel ? '<br><small style="color:#475569;">Resp: ' + b.responsavel + '</small>' : '') + '</td>' +
+              '<td>' + (b.origemAquisicao || 'Compra') + (detOrig ? '<br><small style="color:#475569;">' + detOrig + '</small>' : '') + '</td>' +
+              '<td>' + b.estado + '</td>' +
+              '<td>' + vUnit.toLocaleString('pt-AO') + ' Kz</td>' +
+              '<td><strong>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</strong></td>' +
+            '</tr>';
+          }).join('');
 
       _ultimoHtmlRelatorioPat =
         '<div class="head" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:10px;margin-bottom:16px;">' +
@@ -988,8 +1004,18 @@
           '</div>' +
           '<div style="font-size:11px;color:#64748b;">Emitido em: ' + new Date().toLocaleDateString('pt-PT') + '</div>' +
         '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
-          '<thead><tr><th style="background:#071b36;color:#facc15;padding:8px;">Código</th><th style="background:#071b36;color:#facc15;padding:8px;">Designação / Qtd</th><th style="background:#071b36;color:#facc15;padding:8px;">Categoria</th><th style="background:#071b36;color:#facc15;padding:8px;">Localização</th><th style="background:#071b36;color:#facc15;padding:8px;">Origem</th><th style="background:#071b36;color:#facc15;padding:8px;">Estado</th><th style="background:#071b36;color:#facc15;padding:8px;">Valor</th></tr></thead>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;">' +
+          '<thead><tr>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Código</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Bem / Marca / Série</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Qtd</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Categoria</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Local / Resp.</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Origem / Doc.</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Estado</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Val. Unit.</th>' +
+            '<th style="background:#071b36;color:#facc15;padding:7px;">Val. Total</th>' +
+          '</tr></thead>' +
           '<tbody>' + linhas + '</tbody>' +
         '</table>' +
         '<div class="ass" style="display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:45px;text-align:center;font-size:12px;">' +
@@ -1081,15 +1107,21 @@ function imprimirEtiquetasTombo() {
   const win = window.open('', '_blank');
   const d = win.document;
   d.open();
-  d.write('\x3c!DOCTYPE html>\x3chtml lang="pt-AO">\x3chead>\x3cmeta charset="UTF-8">\x3ctitle>Etiquetas de Tombo A4\x3c/title>');
-  d.write('\x3cstyle>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.etq{border:2px solid #071b36;border-radius:8px;padding:10px;text-align:center;page-break-inside:avoid}.ig{font-size:10px;font-weight:bold;color:#071b36;text-transform:uppercase;border-bottom:1px solid #d4a017;padding-bottom:4px;margin-bottom:6px}.cod{font-family:monospace;font-size:15px;font-weight:900;background:#071b36;color:#facc15;padding:4px;border-radius:4px;margin:4px 0}.nm{font-size:12px;font-weight:bold;color:#0f172a}.loc{font-size:10px;color:#475569;margin-top:3px}\x3c/style>\x3c/head>\x3cbody>');
-  d.write('\x3cdiv class="grid">');
+  d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Etiquetas de Património A4</title>');
+  d.write('<style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;background:#fff}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.etq{border:2px solid #071b36;border-radius:8px;padding:8px;display:flex;align-items:center;gap:8px;page-break-inside:avoid}.etq-info{flex:1;text-align:left}.ig{font-size:9px;font-weight:bold;color:#071b36;text-transform:uppercase;border-bottom:1px solid #d4a017;padding-bottom:2px;margin-bottom:4px}.cod{font-family:monospace;font-size:12px;font-weight:900;background:#071b36;color:#facc15;padding:3px 6px;border-radius:4px;display:inline-block;margin-bottom:3px}.nm{font-size:11px;font-weight:bold;color:#0f172a}.loc{font-size:9px;color:#475569;margin-top:2px}.qr{width:54px;height:54px;flex-shrink:0}</style></head><body><div class="grid">');
   ativos.forEach(b => {
-    d.write('\x3cdiv class="etq">\x3cdiv class="ig">' + igrejaAtual.nome + '\x3c/div>\x3cdiv class="cod">' + (b.codigoTombo || 'TOMBO #' + b.id) + '\x3c/div>\x3cdiv class="nm">' + b.nome + '\x3c/div>\x3cdiv class="loc">' + b.categoria + ' • ' + b.localizacao + '\x3c/div>\x3c/div>');
+    const qtd = Math.max(1, Number(b.quantidade || 1));
+    const baseCod = b.codigoTombo || ('PAT-' + b.id);
+    for (let i = 1; i <= qtd; i++) {
+      const codItem = qtd > 1 ? (baseCod + '-' + String(i).padStart(2, '0') + '/' + String(qtd).padStart(2, '0')) : baseCod;
+      const qrTxt = encodeURIComponent(igrejaAtual.nome + ' | ' + codItem + ' | ' + b.nome + ' | ' + b.localizacao);
+      const qrUrl = 'https://qrserver.com' + qrTxt;
+      d.write('<div class="etq"><img class="qr" src="' + qrUrl + '"><div class="etq-info"><div class="ig">' + igrejaAtual.nome + '</div><div class="cod">' + codItem + '</div><div class="nm">' + b.nome + '</div><div class="loc">' + b.categoria + ' • ' + b.localizacao + '</div></div></div>');
+    }
   });
-  d.write('\x3c/div>\x3c/body>\x3c/html>');
+  d.write('</div></body></html>');
   d.close();
-  setTimeout(() => win.print(), 400);
+  setTimeout(() => win.print(), 700);
 }
 
 function fecharModais() {
