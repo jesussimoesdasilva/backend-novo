@@ -939,17 +939,121 @@
       win.print();
     }
 
-    function gerarRelatorio(tipo) {
-      const area = document.getElementById('areaRelatorio');
-      area.style.display = 'block';
+    async function gerarRelatorio(tipo) {
       const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
       const total = ativos.reduce((acc, b) => acc + (b.valor || 0), 0);
       let dados = ativos;
       let titulo = 'Inventário Geral de Património (' + ativos.length + ' bens • ' + total.toLocaleString('pt-AO') + ' Kz)';
+      if (tipo === 'valor') { titulo = 'Avaliação Patrimonial por Categoria (' + total.toLocaleString('pt-AO') + ' Kz)'; }
       if (tipo === 'emprestados') { dados = listaBens.filter(b => b.status === 'EMPRESTADO'); titulo = 'Relatório de Bens Emprestados'; }
-      if (tipo === 'abates') { dados = listaBens.filter(b => b.status === 'ABATIDO'); titulo = 'Histórico de Abates'; }
-      const linhas = dados.map(b => `<tr><td>${b.codigoTombo || '-'}</td><td><strong>${b.nome}</strong> (${b.quantidade || 1} un.)</td><td>${b.categoria}</td><td>${b.localizacao}</td><td>${b.origemAquisicao || '-'}</td><td>${(b.valor || 0).toLocaleString('pt-AO')} Kz</td></tr>`).join('');
-      area.innerHTML = `<div class="report-paper"><h2>${igrejaAtual.nome}</h2><h3>${titulo}</h3><table><thead><tr><th>Tombo</th><th>Bem</th><th>Categoria</th><th>Localização</th><th>Origem</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table><button class="btn btn-primary no-print" style="margin-top:20px;width:100%" onclick="window.print()">🖨️ Imprimir PDF</button></div>`;
+      if (tipo === 'abates') { dados = listaBens.filter(b => b.status === 'ABATIDO'); titulo = 'Histórico de Abates Patrimoniais'; }
+
+      const isCat = Boolean(igrejaAtual.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igrejaAtual.nome || '');
+      const cargoLider = isCat ? 'O Pároco' : 'O Pastor';
+      let nomeLider = '';
+      try {
+        const rP = await fetch(`${API}/pastores/igreja/${igrejaAtual.id}`);
+        const pastores = await rP.json();
+        if (Array.isArray(pastores) && pastores.length > 0) {
+          const pres = pastores.find(p => /presidente|pároco|paroco|titular/i.test(p.cargo || '')) || pastores[0];
+          nomeLider = pres.nome || '';
+        }
+      } catch (e) {}
+
+      const logoSrc = igrejaAtual.logoUrl || (igrejaAtual.icone && (igrejaAtual.icone.startsWith('http') || igrejaAtual.icone.startsWith('/')) ? igrejaAtual.icone : '');
+
+      const win = window.open('', '_blank');
+      const d = win.document;
+      d.open();
+      const style = d.createElement('style');
+      style.textContent = '@page{size:A4 landscape;margin:14mm}body{font-family:Arial,sans-serif;background:#fff;color:#0f172a;margin:0}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:10px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:52px;height:52px;object-fit:contain;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th{background:#071b36;color:#facc15;padding:8px;text-align:left;text-transform:uppercase}td{border:1px solid #cbd5e1;padding:8px}.assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:45px;text-align:center;font-size:12px}.linha{border-top:1px solid #334155;padding-top:6px;font-weight:bold}';
+      d.head.appendChild(style);
+
+      const head = d.createElement('div');
+      head.className = 'head';
+      const brand = d.createElement('div');
+      brand.className = 'brand';
+      if (logoSrc) {
+        const img = d.createElement('img');
+        img.src = logoSrc;
+        brand.appendChild(img);
+      }
+      const txt = d.createElement('div');
+      const h2 = d.createElement('strong');
+      h2.style.cssText = 'font-size:18px;color:#071b36;display:block;';
+      h2.textContent = igrejaAtual.nome;
+      const sub = d.createElement('span');
+      sub.style.cssText = 'font-size:13px;color:#475569;font-weight:bold;';
+      sub.textContent = titulo;
+      txt.appendChild(h2);
+      txt.appendChild(sub);
+      brand.appendChild(txt);
+
+      const dt = d.createElement('div');
+      dt.style.cssText = 'font-size:11px;color:#64748b;text-align:right;';
+      dt.textContent = 'Emitido em: ' + new Date().toLocaleDateString('pt-PT');
+      head.appendChild(brand);
+      head.appendChild(dt);
+      d.body.appendChild(head);
+
+      const tbl = d.createElement('table');
+      const thead = d.createElement('thead');
+      const trh = d.createElement('tr');
+      ['Tombo', 'Designação / Qtd', 'Categoria', 'Localização', 'Origem', 'Estado', 'Valor'].forEach(c => {
+        const th = d.createElement('th');
+        th.textContent = c;
+        trh.appendChild(th);
+      });
+      thead.appendChild(trh);
+      tbl.appendChild(thead);
+
+      const tbody = d.createElement('tbody');
+      dados.forEach(b => {
+        const tr = d.createElement('tr');
+        [
+          b.codigoTombo || 'TOMBO #' + b.id,
+          b.nome + ' (' + (b.quantidade || 1) + ' un.)',
+          b.categoria,
+          b.localizacao,
+          b.origemAquisicao || 'Compra',
+          b.estado,
+          (b.valor || 0).toLocaleString('pt-AO') + ' Kz'
+        ].forEach(v => {
+          const td = d.createElement('td');
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      d.body.appendChild(tbl);
+
+      const ass = d.createElement('div');
+      ass.className = 'assinaturas';
+      const c1 = d.createElement('div');
+      const l1 = d.createElement('div');
+      l1.className = 'linha';
+      l1.textContent = utilizadorAtual.nome;
+      const s1 = d.createElement('span');
+      s1.textContent = 'Gestor(a) de Património';
+      c1.appendChild(l1);
+      c1.appendChild(s1);
+
+      const c2 = d.createElement('div');
+      const l2 = d.createElement('div');
+      l2.className = 'linha';
+      l2.textContent = nomeLider || '_____________________________';
+      const s2 = d.createElement('span');
+      s2.textContent = cargoLider;
+      c2.appendChild(l2);
+      c2.appendChild(s2);
+
+      ass.appendChild(c1);
+      ass.appendChild(c2);
+      d.body.appendChild(ass);
+
+      d.close();
+      setTimeout(() => win.print(), 450);
     }
 
 function abrirModalManutencao(id) {
