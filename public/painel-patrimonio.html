@@ -86,6 +86,7 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }
   </script>
+    <script src="/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -1104,24 +1105,63 @@ async function salvarManutencao() {
 function imprimirEtiquetasTombo() {
   const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
   if (!ativos.length) return alert('Nenhum bem ativo para gerar etiquetas.');
-  const win = window.open('', '_blank');
-  const d = win.document;
-  d.open();
-  d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Etiquetas de Património A4</title>');
-  d.write('<style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;background:#fff}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.etq{border:2px solid #071b36;border-radius:8px;padding:8px;display:flex;align-items:center;gap:8px;page-break-inside:avoid}.etq-info{flex:1;text-align:left}.ig{font-size:9px;font-weight:bold;color:#071b36;text-transform:uppercase;border-bottom:1px solid #d4a017;padding-bottom:2px;margin-bottom:4px}.cod{font-family:monospace;font-size:12px;font-weight:900;background:#071b36;color:#facc15;padding:3px 6px;border-radius:4px;display:inline-block;margin-bottom:3px}.nm{font-size:11px;font-weight:bold;color:#0f172a}.loc{font-size:9px;color:#475569;margin-top:2px}.qr{width:54px;height:54px;flex-shrink:0}</style></head><body><div class="grid">');
+
+  let cardsHtml = '';
+  const listaQrs = [];
+  let seq = 0;
+
   ativos.forEach(b => {
     const qtd = Math.max(1, Number(b.quantidade || 1));
     const baseCod = b.codigoTombo || ('PAT-' + b.id);
     for (let i = 1; i <= qtd; i++) {
+      seq++;
+      const qrId = 'qr_etq_' + seq;
       const codItem = qtd > 1 ? (baseCod + '-' + String(i).padStart(2, '0') + '/' + String(qtd).padStart(2, '0')) : baseCod;
-      const qrTxt = encodeURIComponent(igrejaAtual.nome + ' | ' + codItem + ' | ' + b.nome + ' | ' + b.localizacao);
-      const qrUrl = 'https://qrserver.com' + qrTxt;
-      d.write('<div class="etq"><img class="qr" src="' + qrUrl + '"><div class="etq-info"><div class="ig">' + igrejaAtual.nome + '</div><div class="cod">' + codItem + '</div><div class="nm">' + b.nome + '</div><div class="loc">' + b.categoria + ' • ' + b.localizacao + '</div></div></div>');
+      const qrTxt = igrejaAtual.nome + ' | ' + codItem + ' | ' + b.nome + ' | ' + b.localizacao;
+      listaQrs.push({ id: qrId, text: qrTxt });
+
+      cardsHtml +=
+        '<div class="etq" style="border:2px solid #071b36;border-radius:8px;padding:8px;display:flex;align-items:center;gap:8px;background:#fff;color:#0f172a;page-break-inside:avoid;">' +
+          '<div id="' + qrId + '" style="width:58px;height:58px;flex-shrink:0;"></div>' +
+          '<div style="flex:1;text-align:left;">' +
+            '<div style="font-size:9px;font-weight:bold;color:#071b36;text-transform:uppercase;border-bottom:1px solid #d4a017;padding-bottom:2px;margin-bottom:4px;">' + igrejaAtual.nome + '</div>' +
+            '<div style="font-family:monospace;font-size:12px;font-weight:900;background:#071b36;color:#facc15;padding:3px 6px;border-radius:4px;display:inline-block;margin-bottom:3px;">' + codItem + '</div>' +
+            '<div style="font-size:11px;font-weight:bold;color:#0f172a;">' + b.nome + '</div>' +
+            '<div style="font-size:9px;color:#475569;margin-top:2px;">' + b.categoria + ' • ' + b.localizacao + '</div>' +
+          '</div>' +
+        '</div>';
     }
   });
-  d.write('</div></body></html>');
+
+  const area = document.getElementById('areaRelatorio');
+  area.style.display = 'block';
+  area.innerHTML =
+    '<div class="report-paper">' +
+      '<div id="gradeEtiquetasPreview" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">' + cardsHtml + '</div>' +
+      '<button class="btn btn-primary no-print" style="margin-top:24px;width:100%;" onclick="imprimirGradeEtiquetasAtual()">🖨️ Imprimir / Guardar PDF (Etiquetas A4)</button>' +
+    '</div>';
+
+  listaQrs.forEach(item => {
+    const el = document.getElementById(item.id);
+    if (el && typeof QRCode !== 'undefined') {
+      new QRCode(el, { text: item.text, width: 58, height: 58, correctLevel: QRCode.CorrectLevel.M });
+    }
+  });
+  area.scrollIntoView({ behavior: 'smooth' });
+}
+
+function imprimirGradeEtiquetasAtual() {
+  const grade = document.getElementById('gradeEtiquetasPreview');
+  if (!grade) return;
+  const win = window.open('', '_blank');
+  const d = win.document;
+  d.open();
+  d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Etiquetas de Património A4</title>');
+  d.write('<style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;background:#fff;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}img,canvas{width:58px!important;height:58px!important}</style></head><body>');
+  d.write('<div class="grid">' + grade.innerHTML + '</div>');
+  d.write('</body></html>');
   d.close();
-  setTimeout(() => win.print(), 700);
+  setTimeout(() => win.print(), 400);
 }
 
 function fecharModais() {
