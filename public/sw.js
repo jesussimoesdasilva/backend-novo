@@ -1,10 +1,12 @@
-const CACHE_NAME = 'gestao-eclesiastica-v1';
+const CACHE_NAME = 'gestao-eclesiastica-v2';
 const ASSETS_BASE = [
-  '/login.html',
+  '/',
   '/index.html',
   '/painel-secretario.html',
   '/painel-pastor.html',
   '/painel-patrimonio.html',
+  '/site-igreja.html',
+  '/site-igreja-admin.html',
   '/manifest.json',
   '/icon-app.svg'
 ];
@@ -30,10 +32,12 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(event.request)
       .then(res => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone)).catch(() => {});
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone)).catch(() => {});
+        }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
