@@ -123,6 +123,14 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
 }
 
 </style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#071b36">
+  <link rel="icon" href="/icon-app.svg" type="image/svg+xml">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
 </head>
 <body>
 
@@ -145,7 +153,7 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
     <div class="brand">
       <div class="brand-icon" id="brandIcon">⛪</div>
       <h1 id="brandNome">Igreja</h1>
-      <p>Painel do Pastor</p>
+      <p>Painel do Lider</p>
     </div>
     <div class="nav-section">
       <div class="nav-title">Gestão</div>
@@ -161,6 +169,9 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
   
   <main class="main">
     <div class="topbar">
+      <div id="barraStatusRedePas" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">
+        🟢 Online — Sincronizado
+      </div>
       <div><h2 id="pageTitle">O Meu Perfil</h2><p id="pageSub">Editar dados pastorais</p></div>
     </div>
 
@@ -358,6 +369,126 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
 <script>
 
 const API = '/api';
+// ===== MOTOR OFFLINE & SINCRONIZAÇÃO (PASTOR / PÁROCO) =====
+const PAS_CACHE_KEY = 'pas_offline_cache_v1';
+const PAS_QUEUE_KEY = 'pas_offline_queue_v1';
+const _fetchOriginalPas = window.fetch.bind(window);
+
+function lerCachePas() {
+  try { return JSON.parse(localStorage.getItem(PAS_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+}
+function guardarCachePas(url, dados) {
+  try {
+    const c = lerCachePas();
+    c[url] = dados;
+    localStorage.setItem(PAS_CACHE_KEY, JSON.stringify(c));
+  } catch (e) {}
+}
+function lerFilaPas() {
+  try { return JSON.parse(localStorage.getItem(PAS_QUEUE_KEY) || '[]'); } catch (e) { return []; }
+}
+function guardarFilaPas(fila) {
+  localStorage.setItem(PAS_QUEUE_KEY, JSON.stringify(fila));
+  atualizarBarraStatusRedePas();
+}
+
+function atualizarBarraStatusRedePas() {
+  const barra = document.getElementById('barraStatusRedePas');
+  if (!barra) return;
+  const pendentes = lerFilaPas().length;
+  if (!navigator.onLine) {
+    barra.style.background = 'rgba(234,179,8,0.18)';
+    barra.style.color = '#facc15';
+    barra.style.borderColor = 'rgba(234,179,8,0.4)';
+    barra.textContent = pendentes > 0
+      ? '🟡 Modo Offline — ' + pendentes + ' ação(ões) guardada(s)'
+      : '🟡 Modo Offline — Consulta Local';
+  } else if (pendentes > 0) {
+    barra.style.background = 'rgba(56,189,248,0.18)';
+    barra.style.color = '#38bdf8';
+    barra.style.borderColor = 'rgba(56,189,248,0.4)';
+    barra.textContent = '🔄 A sincronizar ' + pendentes + ' ação(ões)...';
+  } else {
+    barra.style.background = 'rgba(16,185,129,0.15)';
+    barra.style.color = '#34d399';
+    barra.style.borderColor = 'rgba(16,185,129,0.3)';
+    barra.textContent = '🟢 Online — Sincronizado';
+  }
+}
+
+async function sincronizarFilaPas() {
+  if (!navigator.onLine) return;
+  const fila = lerFilaPas();
+  if (!fila.length) { atualizarBarraStatusRedePas(); return; }
+  const restantes = [];
+  for (const item of fila) {
+    try {
+      const res = await _fetchOriginalPas(item.url, {
+        method: item.method,
+        headers: item.headers || { 'Content-Type': 'application/json' },
+        body: item.body
+      });
+      if (!res.ok && res.status >= 500) restantes.push(item);
+    } catch (e) {
+      restantes.push(item);
+    }
+  }
+  guardarFilaPas(restantes);
+  if (restantes.length === 0 && typeof toast === 'function') {
+    toast('✅ Ações feitas offline sincronizadas com o servidor!');
+  }
+}
+
+window.fetch = async function(input, init) {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  const method = ((init && init.method) || 'GET').toUpperCase();
+  if (!url.startsWith('/api') || url.includes('/login')) return _fetchOriginalPas(input, init);
+
+  if (method === 'GET') {
+    try {
+      const res = await _fetchOriginalPas(input, init);
+      if (res.ok) {
+        const clone = res.clone();
+        clone.json().then(data => guardarCachePas(url, data)).catch(() => {});
+      }
+      return res;
+    } catch (err) {
+      const cache = lerCachePas();
+      return new Response(JSON.stringify(cache[url] !== undefined ? cache[url] : []), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+  } else {
+    const enfileirar = () => {
+      const fila = lerFilaPas();
+      fila.push({
+        url,
+        method,
+        headers: (init && init.headers) || { 'Content-Type': 'application/json' },
+        body: (init && init.body) || null
+      });
+      guardarFilaPas(fila);
+      if (typeof toast === 'function') {
+        toast('🟡 Guardado offline! Será enviado automaticamente quando a internet voltar.');
+      }
+      return new Response(JSON.stringify({ ok: true, offlineQueued: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    };
+    if (!navigator.onLine) return enfileirar();
+    try {
+      return await _fetchOriginalPas(input, init);
+    } catch (err) {
+      return enfileirar();
+    }
+  }
+};
+
+window.addEventListener('online', () => { atualizarBarraStatusRedePas(); sincronizarFilaPas(); });
+window.addEventListener('offline', atualizarBarraStatusRedePas);
+window.addEventListener('load', () => { atualizarBarraStatusRedePas(); sincronizarFilaPas(); });
 const pathParts = window.location.pathname.split('/');
 const slug = pathParts[pathParts.length - 2];
 let igrejaAtual = null;
@@ -395,24 +526,49 @@ async function initLogin() {
 
 async function fazerLogin(e) {
   e.preventDefault();
-  const email = document.getElementById('loginEmail').value.trim();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
   const senha = document.getElementById('loginSenha').value;
   const err = document.getElementById('loginError');
   err.style.display = 'none';
-  
+
+  const chaveOfflinePas = 'pastor_auth_offline_' + slug;
+  const tentarEntrarOfflinePas = () => {
+    const salvo = JSON.parse(localStorage.getItem(chaveOfflinePas) || 'null');
+    if (salvo && salvo.email === email && salvo.hash === btoa(unescape(encodeURIComponent(senha)))) {
+      igrejaAtual = salvo.pastor;
+      localStorage.setItem('pastor_' + slug, JSON.stringify(salvo.pastor));
+      mostrarPainel();
+      return true;
+    }
+    return false;
+  };
+
+  if (!navigator.onLine) {
+    if (tentarEntrarOfflinePas()) return;
+    err.textContent = '❌ Sem internet. Entre primeiro com rede neste aparelho para ativar o modo offline.';
+    err.style.display = 'block';
+    return;
+  }
+
   try {
-    const r = await fetch(API + '/pastores/login', {
+    const r = await _fetchOriginalPas(API + '/pastores/login', {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ email, senha })
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.message || 'Erro no login');
-    
-    igrejaAtual = d.pastor; 
-    localStorage.setItem('pastor_' + slug, JSON.stringify(d));
+
+    igrejaAtual = d.pastor;
+    localStorage.setItem('pastor_' + slug, JSON.stringify(d.pastor));
+    localStorage.setItem(chaveOfflinePas, JSON.stringify({
+      email,
+      hash: btoa(unescape(encodeURIComponent(senha))),
+      pastor: d.pastor
+    }));
     mostrarPainel();
   } catch (e) {
-    err.textContent = '❌ ' + e.message;
+    if (tentarEntrarOfflinePas()) return;
+    err.textContent = '❌ ' + (e.message === 'Failed to fetch' ? 'Sem ligação à internet. Entre primeiro com rede para ativar o modo offline.' : e.message);
     err.style.display = 'block';
   }
 }
