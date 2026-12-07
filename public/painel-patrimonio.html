@@ -947,6 +947,21 @@
       win.print();
     }
 
+    let _ultimoHtmlRelatorioPat = '';
+
+    function abrirImpressaoRelatorioPat() {
+      if (!_ultimoHtmlRelatorioPat) return;
+      const win = window.open('', '_blank');
+      const d = win.document;
+      d.open();
+      d.write('\x3c!DOCTYPE html>\x3chtml lang="pt-AO">\x3chead>\x3cmeta charset="UTF-8">\x3ctitle>Relatório de Património\x3c/title>');
+      d.write('\x3cstyle>@page{size:A4 landscape;margin:14mm}body{font-family:Arial,sans-serif;background:#fff;color:#0f172a;margin:0}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:10px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#071b36;color:#facc15;padding:8px;text-align:left;text-transform:uppercase}td{border:1px solid #cbd5e1;padding:8px}.ass{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:45px;text-align:center;font-size:12px}.ln{border-top:1px solid #334155;padding-top:6px;font-weight:bold}\x3c/style>\x3c/head>\x3cbody>');
+      d.write(_ultimoHtmlRelatorioPat);
+      d.write('\x3c/body>\x3c/html>');
+      d.close();
+      setTimeout(() => win.print(), 350);
+    }
+
     function gerarRelatorio(tipo) {
       const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
       const total = ativos.reduce((acc, b) => acc + (b.valor || 0), 0);
@@ -965,17 +980,30 @@
         ? '<tr><td colspan="7" style="text-align:center;">Nenhum registo encontrado.</td></tr>'
         : dados.map(b => '<tr><td>' + (b.codigoTombo || 'PAT #' + b.id) + '</td><td><strong>' + b.nome + '</strong> (' + (b.quantidade || 1) + ' un.)</td><td>' + b.categoria + '</td><td>' + b.localizacao + '</td><td>' + (b.origemAquisicao || 'Compra') + '</td><td>' + b.estado + '</td><td>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</td></tr>').join('');
 
-      const win = window.open('', '_blank');
-      const d = win.document;
-      d.open();
-      d.write('\x3c!DOCTYPE html>\x3chtml lang="pt-AO">\x3chead>\x3cmeta charset="UTF-8">\x3ctitle>' + titulo + '\x3c/title>');
-      d.write('\x3cstyle>@page{size:A4 landscape;margin:14mm}body{font-family:Arial,sans-serif;background:#fff;color:#0f172a;margin:0}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:10px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#071b36;color:#facc15;padding:8px;text-align:left;text-transform:uppercase}td{border:1px solid #cbd5e1;padding:8px}.ass{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:45px;text-align:center;font-size:12px}.ln{border-top:1px solid #334155;padding-top:6px;font-weight:bold}\x3c/style>\x3c/head>\x3cbody>');
-      d.write('\x3cdiv class="head">\x3cdiv class="brand">' + imgTag + '\x3cdiv>\x3cstrong style="font-size:18px;color:#071b36;display:block;">' + igrejaAtual.nome + '\x3c/strong>\x3cspan style="font-size:13px;color:#475569;font-weight:bold;">' + titulo + '\x3c/span>\x3c/div>\x3c/div>\x3cdiv style="font-size:11px;color:#64748b;">Emitido em: ' + new Date().toLocaleDateString('pt-PT') + '\x3c/div>\x3c/div>');
-      d.write('\x3ctable>\x3cthead>\x3ctr>\x3cth>Código\x3c/th>\x3cth>Designação / Qtd\x3c/th>\x3cth>Categoria\x3c/th>\x3cth>Localização\x3c/th>\x3cth>Origem\x3c/th>\x3cth>Estado\x3c/th>\x3cth>Valor\x3c/th>\x3c/tr>\x3c/thead>\x3ctbody>' + linhas + '\x3c/tbody>\x3c/table>');
-      d.write('\x3cdiv class="ass">\x3cdiv>\x3cdiv class="ln">' + utilizadorAtual.nome + '\x3c/div>\x3cspan>Gestor(a) de Património\x3c/span>\x3c/div>\x3cdiv>\x3cdiv class="ln">' + (liderAtualNome || '_____________________________') + '\x3c/div>\x3cspan>' + cargoLider + '\x3c/span>\x3c/div>\x3c/div>');
-      d.write('\x3c/body>\x3c/html>');
-      d.close();
-      setTimeout(() => win.print(), 400);
+      _ultimoHtmlRelatorioPat =
+        '<div class="head" style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:10px;margin-bottom:16px;">' +
+          '<div class="brand" style="display:flex;align-items:center;gap:12px;">' + imgTag +
+            '<div><strong style="font-size:18px;color:#071b36;display:block;">' + igrejaAtual.nome + '</strong>' +
+            '<span style="font-size:13px;color:#475569;font-weight:bold;">' + titulo + '</span></div>' +
+          '</div>' +
+          '<div style="font-size:11px;color:#64748b;">Emitido em: ' + new Date().toLocaleDateString('pt-PT') + '</div>' +
+        '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
+          '<thead><tr><th style="background:#071b36;color:#facc15;padding:8px;">Código</th><th style="background:#071b36;color:#facc15;padding:8px;">Designação / Qtd</th><th style="background:#071b36;color:#facc15;padding:8px;">Categoria</th><th style="background:#071b36;color:#facc15;padding:8px;">Localização</th><th style="background:#071b36;color:#facc15;padding:8px;">Origem</th><th style="background:#071b36;color:#facc15;padding:8px;">Estado</th><th style="background:#071b36;color:#facc15;padding:8px;">Valor</th></tr></thead>' +
+          '<tbody>' + linhas + '</tbody>' +
+        '</table>' +
+        '<div class="ass" style="display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:45px;text-align:center;font-size:12px;">' +
+          '<div><div class="ln" style="border-top:1px solid #334155;padding-top:6px;font-weight:bold;">' + utilizadorAtual.nome + '</div><span>Gestor(a) de Património</span></div>' +
+          '<div><div class="ln" style="border-top:1px solid #334155;padding-top:6px;font-weight:bold;">' + (liderAtualNome || '_____________________________') + '</div><span>' + cargoLider + '</span></div>' +
+        '</div>';
+
+      const area = document.getElementById('areaRelatorio');
+      area.style.display = 'block';
+      area.innerHTML =
+        '<div class="report-paper">' +
+          _ultimoHtmlRelatorioPat +
+          '<button class="btn btn-primary no-print" style="margin-top:24px;width:100%;" onclick="abrirImpressaoRelatorioPat()">🖨️ Imprimir / Guardar PDF</button>' +
+        '</div>';
     }
 
 function abrirModalManutencao(id) {
