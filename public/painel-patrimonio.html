@@ -78,6 +78,14 @@
       .no-print { display: none !important; }
     }
   </style>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#071b36">
+  <link rel="icon" href="/icon-app.svg" type="image/svg+xml">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
 </head>
 <body>
 
@@ -109,6 +117,9 @@
           <h1 id="topIgrejaNome">Igreja</h1>
           <span id="topGestorNome">Gestor de Património</span>
         </div>
+      </div>
+      <div id="barraStatusRedePat" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">
+        🟢 Online — Sincronizado
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <button class="btn btn-primary" onclick="abrirModalBem()">➕ Adicionar Bem</button>
@@ -330,6 +341,124 @@
 
   <script>
     const API = '/api';
+    // ===== MOTOR OFFLINE & SINCRONIZAÇÃO (PATRIMÓNIO) =====
+    const PAT_CACHE_KEY = 'pat_offline_cache_v1';
+    const PAT_QUEUE_KEY = 'pat_offline_queue_v1';
+    const _fetchOriginalPat = window.fetch.bind(window);
+
+    function lerCachePat() {
+      try { return JSON.parse(localStorage.getItem(PAT_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function guardarCachePat(url, dados) {
+      try {
+        const c = lerCachePat();
+        c[url] = dados;
+        localStorage.setItem(PAT_CACHE_KEY, JSON.stringify(c));
+      } catch (e) {}
+    }
+    function lerFilaPat() {
+      try { return JSON.parse(localStorage.getItem(PAT_QUEUE_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function guardarFilaPat(fila) {
+      localStorage.setItem(PAT_QUEUE_KEY, JSON.stringify(fila));
+      atualizarBarraStatusRedePat();
+    }
+
+    function atualizarBarraStatusRedePat() {
+      const barra = document.getElementById('barraStatusRedePat');
+      if (!barra) return;
+      const pendentes = lerFilaPat().length;
+      if (!navigator.onLine) {
+        barra.style.background = 'rgba(234,179,8,0.18)';
+        barra.style.color = '#facc15';
+        barra.style.borderColor = 'rgba(234,179,8,0.4)';
+        barra.textContent = pendentes > 0
+          ? '🟡 Modo Offline — ' + pendentes + ' alteração(ões) guardada(s)'
+          : '🟡 Modo Offline — Inventário Local';
+      } else if (pendentes > 0) {
+        barra.style.background = 'rgba(56,189,248,0.18)';
+        barra.style.color = '#38bdf8';
+        barra.style.borderColor = 'rgba(56,189,248,0.4)';
+        barra.textContent = '🔄 A sincronizar ' + pendentes + ' registo(s)...';
+      } else {
+        barra.style.background = 'rgba(16,185,129,0.15)';
+        barra.style.color = '#34d399';
+        barra.style.borderColor = 'rgba(16,185,129,0.3)';
+        barra.textContent = '🟢 Online — Sincronizado';
+      }
+    }
+
+    async function sincronizarFilaPat() {
+      if (!navigator.onLine) return;
+      const fila = lerFilaPat();
+      if (!fila.length) { atualizarBarraStatusRedePat(); return; }
+      const restantes = [];
+      for (const item of fila) {
+        try {
+          const res = await _fetchOriginalPat(item.url, {
+            method: item.method,
+            headers: item.headers || { 'Content-Type': 'application/json' },
+            body: item.body
+          });
+          if (!res.ok && res.status >= 500) restantes.push(item);
+        } catch (e) {
+          restantes.push(item);
+        }
+      }
+      guardarFilaPat(restantes);
+      if (restantes.length === 0 && typeof carregarDados === 'function' && igrejaAtual) {
+        carregarDados();
+      }
+    }
+
+    window.fetch = async function(input, init) {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const method = ((init && init.method) || 'GET').toUpperCase();
+      if (!url.startsWith('/api') || url.includes('/login')) return _fetchOriginalPat(input, init);
+
+      if (method === 'GET') {
+        try {
+          const res = await _fetchOriginalPat(input, init);
+          if (res.ok) {
+            const clone = res.clone();
+            clone.json().then(data => guardarCachePat(url, data)).catch(() => {});
+          }
+          return res;
+        } catch (err) {
+          const cache = lerCachePat();
+          return new Response(JSON.stringify(cache[url] !== undefined ? cache[url] : []), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+      } else {
+        const enfileirar = () => {
+          const fila = lerFilaPat();
+          fila.push({
+            url,
+            method,
+            headers: (init && init.headers) || { 'Content-Type': 'application/json' },
+            body: (init && init.body) || null
+          });
+          guardarFilaPat(fila);
+          alert('🟡 Guardado em Modo Offline! Será sincronizado automaticamente quando a internet voltar.');
+          return new Response(JSON.stringify({ ok: true, offlineQueued: true }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        };
+        if (!navigator.onLine) return enfileirar();
+        try {
+          return await _fetchOriginalPat(input, init);
+        } catch (err) {
+          return enfileirar();
+        }
+      }
+    };
+
+    window.addEventListener('online', () => { atualizarBarraStatusRedePat(); sincronizarFilaPat(); });
+    window.addEventListener('offline', atualizarBarraStatusRedePat);
+    window.addEventListener('load', () => { atualizarBarraStatusRedePat(); sincronizarFilaPat(); });
     let igrejaAtual = null;
     let utilizadorAtual = null;
     let listaBens = [];
@@ -362,7 +491,7 @@
     }
 
     async function fazerLogin() {
-      const email = document.getElementById('loginEmail').value.trim();
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
       const senha = document.getElementById('loginSenha').value.trim();
       const erroEl = document.getElementById('loginErro');
       erroEl.style.display = 'none';
@@ -373,9 +502,27 @@
         return;
       }
 
+      const chaveOfflinePat = 'patrimonio_auth_offline_' + slug;
+      const tentarEntrarOfflinePat = () => {
+        const salvo = JSON.parse(localStorage.getItem(chaveOfflinePat) || 'null');
+        if (salvo && salvo.email === email && salvo.hash === btoa(unescape(encodeURIComponent(senha)))) {
+          utilizadorAtual = salvo.user;
+          localStorage.setItem('patrimonio_user_' + slug, JSON.stringify(salvo.user));
+          entrarNoPainel();
+          return true;
+        }
+        return false;
+      };
+
+      if (!navigator.onLine) {
+        if (tentarEntrarOfflinePat()) return;
+        erroEl.textContent = 'Sem internet. Entre primeiro com rede neste computador para ativar o modo offline.';
+        erroEl.style.display = 'block';
+        return;
+      }
+
       try {
-        // 1. Tenta login como Membro promovido a Gestor de Património
-        const resMembro = await fetch(`${API}/membros/login`, {
+        const resMembro = await _fetchOriginalPat(`${API}/membros/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, senha, igrejaSlug: slug })
@@ -387,6 +534,11 @@
           if (membro.role === 'patrimonio' || membro.cargo === 'Gestor de Património') {
             utilizadorAtual = { nome: membro.nome, email: membro.email, tipo: 'Gestor' };
             localStorage.setItem('patrimonio_user_' + slug, JSON.stringify(utilizadorAtual));
+            localStorage.setItem(chaveOfflinePat, JSON.stringify({
+              email,
+              hash: btoa(unescape(encodeURIComponent(senha))),
+              user: utilizadorAtual
+            }));
             entrarNoPainel();
             return;
           } else {
@@ -396,10 +548,14 @@
           }
         }
 
-        // 2. Verifica se é o Subadmin da Igreja
-        if (igrejaAtual && igrejaAtual.subadminEmail === email && igrejaAtual.subadminSenha === senha) {
+        if (igrejaAtual && igrejaAtual.subadminEmail && igrejaAtual.subadminEmail.toLowerCase() === email && igrejaAtual.subadminSenha === senha) {
           utilizadorAtual = { nome: 'Subadmin (' + igrejaAtual.nome + ')', email, tipo: 'Subadmin' };
           localStorage.setItem('patrimonio_user_' + slug, JSON.stringify(utilizadorAtual));
+          localStorage.setItem(chaveOfflinePat, JSON.stringify({
+            email,
+            hash: btoa(unescape(encodeURIComponent(senha))),
+            user: utilizadorAtual
+          }));
           entrarNoPainel();
           return;
         }
@@ -408,7 +564,8 @@
         erroEl.textContent = errData.message || 'Email ou senha incorretos.';
         erroEl.style.display = 'block';
       } catch (e) {
-        erroEl.textContent = 'Erro de ligação ao servidor.';
+        if (tentarEntrarOfflinePat()) return;
+        erroEl.textContent = 'Sem ligação à internet. Entre primeiro com rede para ativar o modo offline.';
         erroEl.style.display = 'block';
       }
     }
