@@ -158,10 +158,15 @@
             <input type="text" id="filtroBusca" placeholder="🔍 Pesquisar bem..." oninput="renderizarTabela()" />
             <select id="filtroCategoria" onchange="renderizarTabela()">
               <option value="">Todas as Categorias</option>
+              <option value="Imóveis">Imóveis / Terrenos</option>
               <option value="Mobiliário">Mobiliário</option>
-              <option value="Equipamento">Equipamento</option>
+              <option value="Equipamento de Som & Mídia">Equipamento de Som & Mídia</option>
+              <option value="Instrumentos Musicais">Instrumentos Musicais</option>
+              <option value="Liturgia / Paramentos">Liturgia / Alfaias & Paramentos</option>
+              <option value="Informática">Informática & Escritório</option>
+              <option value="Geradores & Energia">Geradores & Energia</option>
               <option value="Veículos">Veículos</option>
-              <option value="Imóveis">Imóveis</option>
+              <option value="Equipamento">Equipamento (Geral)</option>
             </select>
             <select id="filtroStatus" onchange="renderizarTabela()">
               <option value="ATIVOS_E_EMP">Ativos e Emprestados</option>
@@ -223,6 +228,7 @@
             <button class="btn btn-success" onclick="gerarRelatorio('valor')">💰 Valor por Categoria</button>
             <button class="btn btn-info" onclick="gerarRelatorio('emprestados')">🤝 Bens Emprestados</button>
             <button class="btn btn-danger" onclick="gerarRelatorio('abates')">🗑️ Histórico de Abates</button>
+            <button class="btn btn-secondary" onclick="imprimirEtiquetasTombo()" style="border:1px solid #facc15;color:#facc15;">🏷️ Etiquetas de Tombo (A4)</button>
           </div>
         </div>
         <div id="areaRelatorio" style="display: none;"></div>
@@ -230,58 +236,156 @@
     </div>
   </div>
 
-  <!-- MODAL: ADICIONAR / EDITAR BEM -->
+  <!-- MODAL: ADICIONAR / EDITAR BEM (PROFISSIONAL) -->
   <div id="modalBem" class="modal-bg">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:650px;">
       <div class="modal-header">
         <h3 id="modalBemTitulo">➕ Adicionar Novo Bem</h3>
         <button class="close-btn" onclick="fecharModais()">✕</button>
       </div>
       <input type="hidden" id="bemId" />
-      <div class="form-group">
-        <label>Nome do Item *</label>
-        <input type="text" id="bemNome" placeholder="Ex: Violão Yamaha / Cadeira" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label>Código de Tombo (Automático se vazio)</label>
+          <input type="text" id="bemTombo" placeholder="Ex: TOMBO-2026-0001" />
+        </div>
+        <div class="form-group">
+          <label>Categoria *</label>
+          <select id="bemCategoria">
+            <option value="Imóveis">Imóveis / Terrenos</option>
+            <option value="Mobiliário">Mobiliário</option>
+            <option value="Equipamento de Som & Mídia">Equipamento de Som & Mídia</option>
+            <option value="Instrumentos Musicais">Instrumentos Musicais</option>
+            <option value="Liturgia / Paramentos">Liturgia / Alfaias & Paramentos</option>
+            <option value="Informática">Informática & Escritório</option>
+            <option value="Geradores & Energia">Geradores & Energia</option>
+            <option value="Veículos">Veículos</option>
+            <option value="Equipamento">Equipamento (Geral)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nome do Bem *</label>
+          <input type="text" id="bemNome" placeholder="Ex: Mesa de Som / Cadeiras Plásticas" />
+        </div>
+        <div class="form-group">
+          <label>Marca / Modelo</label>
+          <input type="text" id="bemMarca" placeholder="Ex: Yamaha MG16XU / Toyota" />
+        </div>
+        <div class="form-group">
+          <label>Quantidade *</label>
+          <input type="number" id="bemQtd" value="1" min="1" oninput="recalcularValorBem()" />
+        </div>
+        <div class="form-group">
+          <label>Valor Unitário (Kz) *</label>
+          <input type="number" id="bemValUnit" placeholder="Ex: 50000" oninput="recalcularValorBem()" />
+        </div>
+        <div class="form-group">
+          <label>Valor Total Estimado (Kz) *</label>
+          <input type="number" id="bemValor" placeholder="Calculado automaticamente" />
+        </div>
+        <div class="form-group">
+          <label>Localização Atual *</label>
+          <input type="text" id="bemLocalizacao" placeholder="Ex: Templo Principal, Sacristia, Coro" />
+        </div>
+        <div class="form-group">
+          <label>Origem / Forma de Aquisição</label>
+          <select id="bemOrigem">
+            <option value="Compra da Igreja">Compra da Igreja</option>
+            <option value="Doação / Oferta">Doação / Oferta de Fiel</option>
+            <option value="Construção Própria">Construção Própria</option>
+            <option value="Transferência">Transferência / Diocese</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Fornecedor / Nome do Doador</label>
+          <input type="text" id="bemFornecedor" placeholder="Loja ou fiel que doou" />
+        </div>
+        <div class="form-group">
+          <label>Nº Fatura / Recibo / Documento</label>
+          <input type="text" id="bemDocumento" placeholder="Ex: FT 2026/104" />
+        </div>
+        <div class="form-group">
+          <label>Nº de Série / Matrícula</label>
+          <input type="text" id="bemSerie" placeholder="Ex: SN-98765 / LD-00-00-AA" />
+        </div>
+        <div class="form-group">
+          <label>Data de Aquisição</label>
+          <input type="date" id="bemData" />
+        </div>
+        <div class="form-group">
+          <label>Garantia Válida Até</label>
+          <input type="date" id="bemGarantia" />
+        </div>
+        <div class="form-group">
+          <label>Estado de Conservação *</label>
+          <select id="bemEstado">
+            <option value="Novo">Novo</option>
+            <option value="Bom" selected>Bom</option>
+            <option value="Regular">Regular</option>
+            <option value="Danificado">Danificado</option>
+            <option value="Em Manutenção">Em Manutenção</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Responsável pelo Setor / Guarda</label>
+          <input type="text" id="bemResponsavel" placeholder="Nome do responsável" />
+        </div>
       </div>
       <div class="form-group">
-        <label>Categoria *</label>
-        <select id="bemCategoria">
-          <option value="Mobiliário">Mobiliário</option>
-          <option value="Equipamento">Equipamento</option>
-          <option value="Veículos">Veículos</option>
-          <option value="Imóveis">Imóveis</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Localização Atual *</label>
-        <input type="text" id="bemLocalizacao" placeholder="Ex: Templo Principal, Sala do Louvor" />
-      </div>
-      <div class="form-group">
-        <label>Valor Estimado (Kz) *</label>
-        <input type="number" id="bemValor" placeholder="Ex: 50000" />
-      </div>
-      <div class="form-group">
-        <label>Estado de Conservação *</label>
-        <select id="bemEstado">
-          <option value="Novo">Novo</option>
-          <option value="Bom" selected>Bom</option>
-          <option value="Danificado">Danificado</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Nº de Série (Opcional)</label>
-        <input type="text" id="bemSerie" placeholder="Ex: SN-98765" />
-      </div>
-      <div class="form-group">
-        <label>Data de Aquisição (Opcional)</label>
-        <input type="date" id="bemData" />
-      </div>
-      <div class="form-group">
-        <label>Responsável pelo Setor/Bem (Opcional)</label>
-        <input type="text" id="bemResponsavel" placeholder="Nome do responsável" />
+        <label>Observações Técnicas / Características</label>
+        <textarea id="bemObs" rows="2" placeholder="Cor, dimensões, estado técnico, acessórios incluídos..."></textarea>
       </div>
       <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
         <button class="btn btn-secondary" onclick="fecharModais()">Cancelar</button>
-        <button class="btn btn-primary" onclick="salvarBem()">💾 Guardar Bem</button>
+        <button class="btn btn-primary" onclick="salvarBem()">💾 Guardar no Tombo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTAR MANUTENÇÃO / REPARAÇÃO -->
+  <div id="modalManutencao" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalManTitulo">🔧 Registar Manutenção / Reparação</h3>
+        <button class="close-btn" onclick="fecharModais()">✕</button>
+      </div>
+      <input type="hidden" id="manBemId" />
+      <div class="form-group">
+        <label>Data da Intervenção *</label>
+        <input type="date" id="manData" />
+      </div>
+      <div class="form-group">
+        <label>Tipo de Manutenção</label>
+        <select id="manTipo">
+          <option value="Manutenção Preventiva">Manutenção Preventiva / Revisão</option>
+          <option value="Reparação / Oficina">Reparação / Oficina</option>
+          <option value="Substituição de Peças">Substituição de Peças</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descrição do Serviço Realizado *</label>
+        <input type="text" id="manDesc" placeholder="Ex: Troca de óleo do gerador / Reparação de coluna" />
+      </div>
+      <div class="form-group">
+        <label>Custo da Manutenção (Kz)</label>
+        <input type="number" id="manCusto" placeholder="Ex: 25000" />
+      </div>
+      <div class="form-group">
+        <label>Técnico / Oficina</label>
+        <input type="text" id="manTecnico" placeholder="Nome do técnico ou empresa" />
+      </div>
+      <div class="form-group">
+        <label>Estado do Bem Após Intervenção</label>
+        <select id="manNovoEstado">
+          <option value="Bom">Bom (Operacional)</option>
+          <option value="Regular">Regular</option>
+          <option value="Em Manutenção">Em Manutenção (Continua na oficina)</option>
+          <option value="Danificado">Danificado</option>
+        </select>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="fecharModais()">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarManutencao()">💾 Registar Manutenção</button>
       </div>
     </div>
   </div>
@@ -610,13 +714,22 @@
       document.getElementById('badgePedidos').textContent = pendentes.length;
     }
 
+    function recalcularValorBem() {
+      const q = Math.max(1, Number(document.getElementById('bemQtd')?.value || 1));
+      const u = Number(document.getElementById('bemValUnit')?.value || 0);
+      if (u > 0) document.getElementById('bemValor').value = q * u;
+    }
+
     function renderizarTabela() {
       const busca = document.getElementById('filtroBusca').value.toLowerCase();
       const cat = document.getElementById('filtroCategoria').value;
       const st = document.getElementById('filtroStatus').value;
 
       const filtrados = listaBens.filter(b => {
-        const matchNome = b.nome.toLowerCase().includes(busca) || (b.numeroSerie || '').toLowerCase().includes(busca);
+        const matchNome = b.nome.toLowerCase().includes(busca) ||
+          (b.codigoTombo || '').toLowerCase().includes(busca) ||
+          (b.marcaModelo || '').toLowerCase().includes(busca) ||
+          (b.numeroSerie || '').toLowerCase().includes(busca);
         const matchCat = !cat || b.categoria === cat;
         let matchStatus = true;
         if (st === 'ATIVOS_E_EMP') matchStatus = b.status === 'ATIVO' || b.status === 'EMPRESTADO';
@@ -632,8 +745,7 @@
 
       tbody.innerHTML = filtrados.map(b => {
         let badge = '<span class="badge badge-ativo">Ativo</span>';
-        let localTexto = b.localizacao;
-
+        let localTexto = b.localizacao + (b.responsavel ? `<br><small style="color:#94a3b8;">Resp: ${b.responsavel}</small>` : '');
         if (b.status === 'EMPRESTADO') {
           badge = '<span class="badge badge-emprestado">Emprestado</span>';
           localTexto = `🤝 Com: <strong>${b.emprestadoPara ? b.emprestadoPara.nome : 'Membro'}</strong>`;
@@ -642,105 +754,87 @@
           localTexto = `Motivo: ${b.motivoAbate || '-'}`;
         }
 
-        const botoes = b.status === 'ABATIDO' ? '-' : `
-          <button class="btn btn-secondary btn-sm" onclick="editarBem(${b.id})" title="Editar">✏️</button>
-          <button class="btn btn-primary btn-sm" onclick="abrirModalAcao(${b.id})" title="Mover / Emprestar / Abater">📦</button>
-                   ${b.status === 'EMPRESTADO' ? `<button class="btn btn-info btn-sm" onclick="imprimirTermoEmprestimo(${b.id})" title="Termo de Responsabilidade">📄 Termo</button><button class="btn btn-success btn-sm" onclick="registarDevolucao(${b.id})">↩️ Devolver</button>` : ''}
-        `;
+        const qtdTag = (b.quantidade && b.quantidade > 1) ? ` <span style="background:#1e293b;color:#facc15;padding:2px 6px;border-radius:6px;font-size:11px;">${b.quantidade} un.</span>` : '';
+        const tomboTag = `<span style="color:#facc15;font-family:monospace;font-size:11px;font-weight:700;">${b.codigoTombo || 'S/ TOMBO'}</span>`;
+        const botoes = b.status === 'ABATIDO'
+          ? `<button class="btn btn-info btn-sm" onclick="imprimirFichaBem(${b.id})" title="Ficha do Bem">📄</button>`
+          : `<button class="btn btn-info btn-sm" onclick="imprimirFichaBem(${b.id})" title="Ficha Técnica">📄</button>
+             <button class="btn btn-secondary btn-sm" onclick="editarBem(${b.id})" title="Editar">✏️</button>
+             <button class="btn btn-secondary btn-sm" onclick="abrirModalManutencao(${b.id})" title="Manutenção">🔧</button>
+             <button class="btn btn-primary btn-sm" onclick="abrirModalAcao(${b.id})" title="Mover / Emprestar / Abater">📦</button>
+             ${b.status === 'EMPRESTADO' ? `<button class="btn btn-info btn-sm" onclick="imprimirTermoEmprestimo(${b.id})" title="Termo">📑</button><button class="btn btn-success btn-sm" onclick="registarDevolucao(${b.id})">↩️</button>` : ''}`;
 
         return `
           <tr>
-            <td><strong>${b.nome}</strong><br><small style="color:#94a3b8;">${b.numeroSerie || 'S/N'}</small></td>
+            <td>${tomboTag}<br><strong>${b.nome}</strong>${qtdTag}<br><small style="color:#94a3b8;">${b.marcaModelo ? b.marcaModelo + ' • ' : ''}${b.numeroSerie || 'S/N'} • ${b.origemAquisicao || 'Compra'}</small></td>
             <td>${b.categoria}</td>
             <td>${b.estado}</td>
             <td>${localTexto}</td>
             <td><strong>${(b.valor || 0).toLocaleString('pt-AO')} Kz</strong></td>
             <td>${badge}</td>
-            <td class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">${botoes}</td>
+            <td class="no-print" style="display:flex; gap:5px; flex-wrap:wrap;">${botoes}</td>
           </tr>
         `;
       }).join('');
     }
-
-    function renderizarPedidos() {
-      const tbody = document.getElementById('tabelaPedidos');
-      if (listaPedidos.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Nenhum pedido registado.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = listaPedidos.map(p => {
-        let detalhe = '';
-        if (p.tipo === 'MOVIMENTACAO') detalhe = `Para: <strong>${p.novaLocalizacao}</strong>`;
-        if (p.tipo === 'EMPRESTIMO') detalhe = `Membro: <strong>${p.membro ? p.membro.nome : '-'}</strong>`;
-        if (p.tipo === 'ABATE') detalhe = `Motivo: ${p.motivo || '-'}`;
-
-        let badge = '<span class="badge badge-pendente">Pendente</span>';
-        if (p.status === 'APROVADO') badge = '<span class="badge badge-ativo">Aprovado</span>';
-        if (p.status === 'NEGADO') badge = '<span class="badge badge-abatido">Negado</span>';
-
-        return `
-          <tr>
-            <td>${new Date(p.criadoEm).toLocaleDateString('pt-PT')}</td>
-            <td><strong>${p.tipo}</strong></td>
-            <td>${p.patrimonio ? p.patrimonio.nome : '-'}</td>
-            <td>${detalhe}</td>
-            <td>${p.solicitadoPor}</td>
-            <td>${badge}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function alternarVista(vista) {
-      document.getElementById('vistaInventario').style.display = vista === 'inventario' ? 'block' : 'none';
-      document.getElementById('vistaPedidos').style.display = vista === 'pedidos' ? 'block' : 'none';
-      document.getElementById('vistaRelatorios').style.display = vista === 'relatorios' ? 'block' : 'none';
-    }
-
     function abrirModalBem() {
-      document.getElementById('modalBemTitulo').textContent = '➕ Adicionar Novo Bem';
-      document.getElementById('bemId').value = '';
-      document.getElementById('bemNome').value = '';
-      document.getElementById('bemLocalizacao').value = '';
-      document.getElementById('bemValor').value = '';
-      document.getElementById('bemSerie').value = '';
-      document.getElementById('bemData').value = '';
-      document.getElementById('bemResponsavel').value = '';
+      document.getElementById('modalBemTitulo').textContent = '➕ Adicionar Novo Bem ao Tombo';
+      ['bemId','bemTombo','bemNome','bemMarca','bemValUnit','bemValor','bemLocalizacao','bemFornecedor','bemDocumento','bemSerie','bemData','bemGarantia','bemResponsavel','bemObs'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('bemQtd').value = '1';
+      document.getElementById('bemOrigem').value = 'Compra da Igreja';
+      document.getElementById('bemEstado').value = 'Bom';
       document.getElementById('modalBem').style.display = 'flex';
     }
 
     function editarBem(id) {
       const bem = listaBens.find(b => b.id === id);
       if (!bem) return;
-      document.getElementById('modalBemTitulo').textContent = '✏️ Editar Bem';
+      document.getElementById('modalBemTitulo').textContent = '✏️ Editar Registo (' + (bem.codigoTombo || '#' + bem.id) + ')';
       document.getElementById('bemId').value = bem.id;
+      document.getElementById('bemTombo').value = bem.codigoTombo || '';
       document.getElementById('bemNome').value = bem.nome;
+      document.getElementById('bemMarca').value = bem.marcaModelo || '';
       document.getElementById('bemCategoria').value = bem.categoria;
-      document.getElementById('bemLocalizacao').value = bem.localizacao;
+      document.getElementById('bemQtd').value = bem.quantidade || 1;
+      document.getElementById('bemValUnit').value = bem.valorUnitario || bem.valor || '';
       document.getElementById('bemValor').value = bem.valor;
-      document.getElementById('bemEstado').value = bem.estado;
+      document.getElementById('bemLocalizacao').value = bem.localizacao;
+      document.getElementById('bemOrigem').value = bem.origemAquisicao || 'Compra da Igreja';
+      document.getElementById('bemFornecedor').value = bem.fornecedorDoador || '';
+      document.getElementById('bemDocumento').value = bem.numeroDocumento || '';
       document.getElementById('bemSerie').value = bem.numeroSerie || '';
       document.getElementById('bemData').value = bem.dataAquisicao ? bem.dataAquisicao.split('T')[0] : '';
+      document.getElementById('bemGarantia').value = bem.garantiaAte ? bem.garantiaAte.split('T')[0] : '';
+      document.getElementById('bemEstado').value = bem.estado;
       document.getElementById('bemResponsavel').value = bem.responsavel || '';
+      document.getElementById('bemObs').value = bem.observacoes || '';
       document.getElementById('modalBem').style.display = 'flex';
     }
 
     async function salvarBem() {
       const id = document.getElementById('bemId').value;
       const body = {
+        codigoTombo: document.getElementById('bemTombo').value.trim(),
         nome: document.getElementById('bemNome').value.trim(),
+        marcaModelo: document.getElementById('bemMarca').value.trim(),
         categoria: document.getElementById('bemCategoria').value,
-        localizacao: document.getElementById('bemLocalizacao').value.trim(),
+        quantidade: Number(document.getElementById('bemQtd').value || 1),
+        valorUnitario: document.getElementById('bemValUnit').value,
         valor: document.getElementById('bemValor').value,
-        estado: document.getElementById('bemEstado').value,
+        localizacao: document.getElementById('bemLocalizacao').value.trim(),
+        origemAquisicao: document.getElementById('bemOrigem').value,
+        fornecedorDoador: document.getElementById('bemFornecedor').value.trim(),
+        numeroDocumento: document.getElementById('bemDocumento').value.trim(),
         numeroSerie: document.getElementById('bemSerie').value.trim(),
         dataAquisicao: document.getElementById('bemData').value,
-        responsavel: document.getElementById('bemResponsavel').value.trim()
+        garantiaAte: document.getElementById('bemGarantia').value,
+        estado: document.getElementById('bemEstado').value,
+        responsavel: document.getElementById('bemResponsavel').value.trim() || utilizadorAtual.nome,
+        observacoes: document.getElementById('bemObs').value.trim()
       };
 
       if (!body.nome || !body.localizacao || !body.valor) {
-        alert('Preencha Nome, Localização e Valor.');
+        alert('Preencha Nome do Bem, Localização e Valor.');
         return;
       }
 
@@ -756,6 +850,29 @@
       fecharModais();
       carregarDados();
     }
+    function renderizarPedidos() {
+      const tbody = document.getElementById('tabelaPedidos');
+      if (!listaPedidos.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Nenhum pedido registado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = listaPedidos.map(p => {
+        let detalhe = '';
+        if (p.tipo === 'MOVIMENTACAO') detalhe = `Para: <strong>${p.novaLocalizacao}</strong>`;
+        if (p.tipo === 'EMPRESTIMO') detalhe = `Membro: <strong>${p.membro ? p.membro.nome : '-'}</strong>`;
+        if (p.tipo === 'ABATE') detalhe = `Motivo: ${p.motivo || '-'}`;
+        let badge = '<span class="badge badge-pendente">Pendente</span>';
+        if (p.status === 'APROVADO') badge = '<span class="badge badge-ativo">Aprovado</span>';
+        if (p.status === 'NEGADO') badge = '<span class="badge badge-abatido">Negado</span>';
+        return `<tr><td>${new Date(p.criadoEm).toLocaleDateString('pt-PT')}</td><td><strong>${p.tipo}</strong></td><td>${p.patrimonio ? p.patrimonio.nome : '-'}</td><td>${detalhe}</td><td>${p.solicitadoPor}</td><td>${badge}</td></tr>`;
+      }).join('');
+    }
+
+    function alternarVista(vista) {
+      document.getElementById('vistaInventario').style.display = vista === 'inventario' ? 'block' : 'none';
+      document.getElementById('vistaPedidos').style.display = vista === 'pedidos' ? 'block' : 'none';
+      document.getElementById('vistaRelatorios').style.display = vista === 'relatorios' ? 'block' : 'none';
+    }
 
     async function abrirModalAcao(id) {
       const bem = listaBens.find(b => b.id === id);
@@ -767,24 +884,19 @@
       document.getElementById('acaoMotivo').value = '';
       atualizarCamposAcao();
       document.getElementById('modalAcao').style.display = 'flex';
-
-      // Carrega membros aptos (com dízimo pago no mês)
       const res = await fetch(`${API}/patrimonio/igreja/${igrejaAtual.id}/aptos-emprestimo`);
       const aptos = await res.json();
       const select = document.getElementById('acaoMembroId');
-      if (aptos.length === 0) {
-        select.innerHTML = '<option value="">Nenhum membro com dízimo validado este mês</option>';
-      } else {
-        select.innerHTML = '<option value="">Selecione o membro...</option>' +
-          aptos.map(m => `<option value="${m.id}">${m.nome} (${m.telefone || 'S/ Tel'})</option>`).join('');
-      }
+      select.innerHTML = aptos.length === 0
+        ? '<option value="">Nenhum membro com dízimo validado este mês</option>'
+        : '<option value="">Selecione o membro...</option>' + aptos.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
     }
 
     function atualizarCamposAcao() {
       const tipo = document.getElementById('acaoTipo').value;
       document.getElementById('campoMover').style.display = tipo === 'MOVIMENTACAO' ? 'block' : 'none';
       document.getElementById('campoEmprestar').style.display = tipo === 'EMPRESTIMO' ? 'block' : 'none';
-      document.getElementById('labelMotivo').textContent = tipo === 'ABATE' ? 'Motivo do Abate (Vendido/Perdido) *' : 'Observações (Opcional)';
+      document.getElementById('labelMotivo').textContent = tipo === 'ABATE' ? 'Motivo do Abate *' : 'Observações (Opcional)';
     }
 
     async function enviarPedidoPastor() {
@@ -798,18 +910,15 @@
         dataDevolucaoPrev: document.getElementById('acaoDataDevolucao').value,
         motivo: document.getElementById('acaoMotivo').value.trim()
       };
-
       if (tipo === 'MOVIMENTACAO' && !body.novaLocalizacao) return alert('Indique a nova localização.');
-      if (tipo === 'EMPRESTIMO' && (!body.membroId || !body.dataDevolucaoPrev)) return alert('Selecione o membro apto e a data de devolução.');
+      if (tipo === 'EMPRESTIMO' && (!body.membroId || !body.dataDevolucaoPrev)) return alert('Selecione o membro e a data de devolução.');
       if (tipo === 'ABATE' && !body.motivo) return alert('Indique o motivo do abate.');
-
       await fetch(`${API}/patrimonio/igreja/${igrejaAtual.id}/pedidos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
-
-      alert('Pedido enviado para aprovação do Pastor!');
+      alert('Pedido enviado para aprovação do Pastor/Pároco!');
       fecharModais();
       carregarDados();
     }
@@ -820,128 +929,118 @@
       carregarDados();
     }
 
-async function imprimirTermoEmprestimo(id) {
+    function imprimirTermoEmprestimo(id) {
+      const b = listaBens.find(x => x.id === id);
+      if (!b) return;
+      const membroNome = b.emprestadoPara ? b.emprestadoPara.nome : 'Membro Responsável';
+      const win = window.open('', '_blank');
+      win.document.write(`<html><head><title>Termo</title><style>body{font-family:Arial;padding:30px}h1{color:#071b36}</style></head><body><h1>${igrejaAtual.nome} — Termo de Empréstimo</h1><p><strong>Tombo:</strong> ${b.codigoTombo || b.id} | <strong>Bem:</strong> ${b.nome}</p><p><strong>Membro Receptor:</strong> ${membroNome} | <strong>Devolução:</strong> ${b.dataDevolucaoPrev ? new Date(b.dataDevolucaoPrev).toLocaleDateString('pt-PT') : '-'}</p><p style="margin-top:40px;">Assinatura do Membro: ___________________________ &nbsp;&nbsp; Gestor: ___________________________</p></body></html>`);
+      win.document.close();
+      win.print();
+    }
+
+    function gerarRelatorio(tipo) {
+      const area = document.getElementById('areaRelatorio');
+      area.style.display = 'block';
+      const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
+      const total = ativos.reduce((acc, b) => acc + (b.valor || 0), 0);
+      let dados = ativos;
+      let titulo = 'Inventário Geral de Património (' + ativos.length + ' bens • ' + total.toLocaleString('pt-AO') + ' Kz)';
+      if (tipo === 'emprestados') { dados = listaBens.filter(b => b.status === 'EMPRESTADO'); titulo = 'Relatório de Bens Emprestados'; }
+      if (tipo === 'abates') { dados = listaBens.filter(b => b.status === 'ABATIDO'); titulo = 'Histórico de Abates'; }
+      const linhas = dados.map(b => `<tr><td>${b.codigoTombo || '-'}</td><td><strong>${b.nome}</strong> (${b.quantidade || 1} un.)</td><td>${b.categoria}</td><td>${b.localizacao}</td><td>${b.origemAquisicao || '-'}</td><td>${(b.valor || 0).toLocaleString('pt-AO')} Kz</td></tr>`).join('');
+      area.innerHTML = `<div class="report-paper"><h2>${igrejaAtual.nome}</h2><h3>${titulo}</h3><table><thead><tr><th>Tombo</th><th>Bem</th><th>Categoria</th><th>Localização</th><th>Origem</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table><button class="btn btn-primary no-print" style="margin-top:20px;width:100%" onclick="window.print()">🖨️ Imprimir PDF</button></div>`;
+    }
+
+function abrirModalManutencao(id) {
+  const bem = listaBens.find(b => b.id === id);
+  if (!bem) return;
+  document.getElementById('manBemId').value = bem.id;
+  document.getElementById('modalManTitulo').textContent = '🔧 Manutenção: ' + bem.nome;
+  document.getElementById('manData').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('manDesc').value = '';
+  document.getElementById('manCusto').value = '';
+  document.getElementById('manTecnico').value = '';
+  document.getElementById('manNovoEstado').value = 'Bom';
+  document.getElementById('modalManutencao').style.display = 'flex';
+}
+
+async function salvarManutencao() {
+  const id = document.getElementById('manBemId').value;
+  const body = {
+    data: document.getElementById('manData').value,
+    tipo: document.getElementById('manTipo').value,
+    descricao: document.getElementById('manDesc').value.trim(),
+    custo: document.getElementById('manCusto').value || 0,
+    tecnico: document.getElementById('manTecnico').value.trim(),
+    novoEstado: document.getElementById('manNovoEstado').value,
+    registadoPor: utilizadorAtual.nome
+  };
+  if (!body.descricao) return alert('Descreva o serviço de manutenção realizado.');
+
+  await fetch(`${API}/patrimonio/${id}/manutencao`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  fecharModais();
+  carregarDados();
+}
+
+function imprimirFichaBem(id) {
   const b = listaBens.find(x => x.id === id);
   if (!b) return;
-
-  let liderNome = 'Direção / Liderança Eclesiástica';
-  let liderCargo = 'Pastor / Padre — Autorização';
-  try {
-    const rP = await fetch(API + '/pastores/igreja/' + igrejaAtual.id);
-    const pastores = await rP.json();
-    if (Array.isArray(pastores) && pastores.length > 0) {
-      const p = pastores.shift();
-      liderNome = p.nome;
-      liderCargo = (p.cargo || 'Pastor / Padre') + ' — Autorização';
-    }
-  } catch (e) {}
-
-  const membroNome = b.emprestadoPara ? b.emprestadoPara.nome : 'Membro Responsável';
-  const membroTel = b.emprestadoPara && b.emprestadoPara.telefone ? b.emprestadoPara.telefone : '-';
-  const dataEmp = b.dataEmprestimo ? new Date(b.dataEmprestimo).toLocaleDateString('pt-PT') : new Date().toLocaleDateString('pt-PT');
-  const dataDev = b.dataDevolucaoPrev ? new Date(b.dataDevolucaoPrev).toLocaleDateString('pt-PT') : 'A combinar';
+  let mans = [];
+  try { mans = JSON.parse(b.historicoManutencao || '[]'); } catch (e) { mans = []; }
 
   const win = window.open('', '_blank');
   const d = win.document;
   d.open();
-  d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Termo de Empréstimo</title>');
-  d.write('<style>@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;color:#1e293b;line-height:1.6}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:14px;margin-bottom:22px}.titulo{text-align:center;background:#f8fafc;border-left:5px solid #d4a017;padding:14px;margin-bottom:22px}.titulo h1{font-size:18px;color:#071b36;text-transform:uppercase;margin:0}.box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin-bottom:18px}.box h3{font-size:13px;text-transform:uppercase;color:#071b36;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin:0 0 10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}.clausula{font-size:13px;background:#fffbeb;border:1px solid #fde68a;padding:14px;border-radius:8px;margin-bottom:30px}.assinaturas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:45px;text-align:center;font-size:12px}.linha{border-top:1px solid #334155;padding-top:6px;font-weight:700;color:#071b36}</style></head><body>');
-  d.write('<div class="header"><div><strong style="font-size:18px;color:#071b36;">' + igrejaAtual.nome + '</strong><br><small>Departamento de Património</small></div><div style="text-align:right;font-size:12px;"><strong>TERMO Nº ' + String(b.id).padStart(4, '0') + '</strong><br>Data: ' + dataEmp + '</div></div>');
-  d.write('<div class="titulo"><h1>Termo de Empréstimo e Responsabilidade</h1></div>');
-  d.write('<div class="box"><h3>1. Identificação do Bem</h3><div class="grid"><div><strong>Item:</strong> ' + b.nome + '</div><div><strong>Série:</strong> ' + (b.numeroSerie || 'S/N') + '</div><div><strong>Categoria:</strong> ' + b.categoria + '</div><div><strong>Estado:</strong> ' + b.estado + '</div><div><strong>Valor:</strong> ' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</div><div><strong>Origem:</strong> ' + b.localizacao + '</div></div></div>');
-  d.write('<div class="box"><h3>2. Responsável pelo Empréstimo</h3><div class="grid"><div><strong>Membro:</strong> ' + membroNome + '</div><div><strong>Telefone:</strong> ' + membroTel + '</div><div><strong>Retirada:</strong> ' + dataEmp + '</div><div><strong>Devolução Prevista:</strong> ' + dataDev + '</div></div></div>');
-  d.write('<div class="clausula"><strong>Compromisso:</strong> Declaro ter recebido o bem acima descrito em perfeitas condições de uso, comprometendo-me a devolvê-lo na data prevista nas mesmas condições em que o recebi.</div>');
-  d.write('<div class="assinaturas"><div><div class="linha">' + membroNome + '</div><span>Membro Receptor</span></div><div><div class="linha">' + utilizadorAtual.nome + '</div><span>Gestor de Património</span></div><div><div class="linha">' + liderNome + '</div><span>' + liderCargo + '</span></div></div>');
-  d.write('</body></html>');
+  d.write('\x3c!DOCTYPE html>\x3chtml lang="pt-AO">\x3chead>\x3cmeta charset="UTF-8">\x3ctitle>Ficha Patrimonial\x3c/title>');
+  d.write('\x3cstyle>@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;color:#1e293b;line-height:1.5}.head{display:flex;justify-content:space-between;border-bottom:3px solid #071b36;padding-bottom:12px;margin-bottom:18px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:14px}.box h3{margin:0 0 10px;color:#071b36;font-size:13px;text-transform:uppercase;border-bottom:1px solid #e2e8f0;padding-bottom:4px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#071b36;color:#facc15;padding:7px;text-align:left}td{border:1px solid #cbd5e1;padding:7px}\x3c/style>\x3c/head>\x3cbody>');
+  d.write('\x3cdiv class="head">\x3cdiv>\x3cstrong style="font-size:18px;color:#071b36;">' + igrejaAtual.nome + '\x3c/strong>\x3cbr>\x3csmall>Departamento de Património • Ficha Individual de Tombo\x3c/small>\x3c/div>\x3cdiv style="text-align:right;">\x3cspan style="background:#071b36;color:#facc15;padding:4px 10px;border-radius:6px;font-weight:bold;font-size:12px;">' + (b.codigoTombo || 'TOMBO #' + b.id) + '\x3c/span>\x3cbr>\x3csmall>Emissão: ' + new Date().toLocaleDateString('pt-PT') + '\x3c/small>\x3c/div>\x3c/div>');
+  d.write('\x3cdiv class="box">\x3ch3>1. Caracterização do Bem\x3c/h3>\x3cdiv class="grid">\x3cdiv>\x3cstrong>Designação:\x3c/strong> ' + b.nome + '\x3c/div>\x3cdiv>\x3cstrong>Marca / Modelo:\x3c/strong> ' + (b.marcaModelo || '-') + '\x3c/div>\x3cdiv>\x3cstrong>Categoria:\x3c/strong> ' + b.categoria + '\x3c/div>\x3cdiv>\x3cstrong>Nº de Série:\x3c/strong> ' + (b.numeroSerie || 'S/N') + '\x3c/div>\x3cdiv>\x3cstrong>Quantidade:\x3c/strong> ' + (b.quantidade || 1) + ' unidade(s)\x3c/div>\x3cdiv>\x3cstrong>Estado Atual:\x3c/strong> ' + b.estado + ' (' + b.status + ')\x3c/div>\x3cdiv>\x3cstrong>Localização:\x3c/strong> ' + b.localizacao + '\x3c/div>\x3cdiv>\x3cstrong>Responsável:\x3c/strong> ' + (b.responsavel || '-') + '\x3c/div>\x3c/div>\x3c/div>');
+  d.write('\x3cdiv class="box">\x3ch3>2. Aquisição e Valor Patrimonial\x3c/h3>\x3cdiv class="grid">\x3cdiv>\x3cstrong>Origem:\x3c/strong> ' + (b.origemAquisicao || 'Compra da Igreja') + '\x3c/div>\x3cdiv>\x3cstrong>Fornecedor / Doador:\x3c/strong> ' + (b.fornecedorDoador || '-') + '\x3c/div>\x3cdiv>\x3cstrong>Nº Fatura / Recibo:\x3c/strong> ' + (b.numeroDocumento || '-') + '\x3c/div>\x3cdiv>\x3cstrong>Data Aquisição:\x3c/strong> ' + (b.dataAquisicao ? new Date(b.dataAquisicao).toLocaleDateString('pt-PT') : '-') + '\x3c/div>\x3cdiv>\x3cstrong>Garantia até:\x3c/strong> ' + (b.garantiaAte ? new Date(b.garantiaAte).toLocaleDateString('pt-PT') : 'N/A') + '\x3c/div>\x3cdiv>\x3cstrong>Valor Total:\x3c/strong> \x3cstrong>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz\x3c/strong>\x3c/div>\x3c/div>' + (b.observacoes ? '\x3cp style="margin:10px 0 0;font-size:12px;">\x3cstrong>Observações:\x3c/strong> ' + b.observacoes + '\x3c/p>' : '') + '\x3c/div>');
+  d.write('\x3cdiv class="box">\x3ch3>3. Histórico de Manutenções (' + mans.length + ')\x3c/h3>');
+  if (!mans.length) {
+    d.write('\x3cp style="font-size:12px;color:#64748b;margin:0;">Nenhuma manutenção registada até à data.\x3c/p>');
+  } else {
+    d.write('\x3ctable>\x3cthead>\x3ctr>\x3cth>Data\x3c/th>\x3cth>Tipo\x3c/th>\x3cth>Descrição\x3c/th>\x3cth>Técnico\x3c/th>\x3cth>Custo\x3c/th>\x3c/tr>\x3c/thead>\x3ctbody>');
+    mans.forEach(m => {
+      d.write('\x3ctr>\x3ctd>' + m.data + '\x3c/td>\x3ctd>' + m.tipo + '\x3c/td>\x3ctd>' + m.descricao + '\x3c/td>\x3ctd>' + (m.tecnico || '-') + '\x3c/td>\x3ctd>' + Number(m.custo || 0).toLocaleString('pt-AO') + ' Kz\x3c/td>\x3c/tr>');
+    });
+    d.write('\x3c/tbody>\x3c/table>');
+  }
+  d.write('\x3c/div>');
+  d.write('\x3cdiv style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:45px;text-align:center;font-size:12px;">\x3cdiv>\x3cdiv style="border-top:1px solid #334155;padding-top:6px;font-weight:bold;">' + utilizadorAtual.nome + '\x3c/div>\x3cspan>Gestor(a) de Património\x3c/span>\x3c/div>\x3cdiv>\x3cdiv style="border-top:1px solid #334155;padding-top:6px;font-weight:bold;">Visto da Direção / Pároco / Pastor\x3c/div>\x3cspan>Conferência Patrimonial\x3c/span>\x3c/div>\x3c/div>');
+  d.write('\x3c/body>\x3c/html>');
   d.close();
   setTimeout(() => win.print(), 400);
 }
-async function gerarRelatorio(tipo) {
-  const area = document.getElementById('areaRelatorio');
-  area.style.display = 'block';
-  const dataHoje = new Date().toLocaleString('pt-PT', { dateStyle: 'long', timeStyle: 'short' });
 
-  let liderNome = 'Direção / Liderança Eclesiástica';
-  let liderCargo = 'Pastor / Padre — Visto e Aprovação';
-  try {
-    const rP = await fetch(API + '/pastores/igreja/' + igrejaAtual.id);
-    const pastores = await rP.json();
-    if (Array.isArray(pastores) && pastores.length > 0) {
-      const p = pastores.shift();
-      liderNome = p.nome;
-      liderCargo = (p.cargo || 'Pastor / Padre') + ' — Visto e Aprovação';
-    }
-  } catch (e) {}
-
-  let tituloDoc = '';
-  let subtituloDoc = '';
-  let linhas = '';
-  let cabecalho = '';
-
-  if (tipo === 'inventario') {
-    const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
-    const total = ativos.reduce((acc, b) => acc + (b.valor || 0), 0);
-    tituloDoc = 'Inventário Geral de Património';
-    subtituloDoc = 'Total de Bens Ativos: ' + ativos.length + ' • Valor Global: ' + total.toLocaleString('pt-AO') + ' Kz';
-    cabecalho = '<tr><th>Bem / Série</th><th>Categoria</th><th>Estado</th><th>Localização</th><th>Valor (Kz)</th></tr>';
-    linhas = ativos.map(b => '<tr><td><strong>' + b.nome + '</strong><br><small>' + (b.numeroSerie || 'S/N') + '</small></td><td>' + b.categoria + '</td><td>' + b.estado + '</td><td>' + b.localizacao + '</td><td><strong>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</strong></td></tr>').join('');
-  } else if (tipo === 'valor') {
-    const cats = ['Mobiliário', 'Equipamento', 'Veículos', 'Imóveis'];
-    const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
-    const total = ativos.reduce((acc, b) => acc + (b.valor || 0), 0);
-    tituloDoc = 'Relatório Financeiro por Categoria';
-    subtituloDoc = 'Avaliação Patrimonial Consolidada: ' + total.toLocaleString('pt-AO') + ' Kz';
-    cabecalho = '<tr><th>Categoria</th><th>Quantidade</th><th>Valor Acumulado (Kz)</th></tr>';
-    linhas = cats.map(c => {
-      const itens = ativos.filter(b => b.categoria === c);
-      const soma = itens.reduce((acc, b) => acc + (b.valor || 0), 0);
-      return '<tr><td><strong>' + c + '</strong></td><td>' + itens.length + '</td><td><strong>' + soma.toLocaleString('pt-AO') + ' Kz</strong></td></tr>';
-    }).join('');
-  } else if (tipo === 'emprestados') {
-    const emp = listaBens.filter(b => b.status === 'EMPRESTADO');
-    tituloDoc = 'Relatório de Bens Emprestados';
-    subtituloDoc = 'Total Sob Empréstimo: ' + emp.length;
-    cabecalho = '<tr><th>Bem</th><th>Membro Responsável</th><th>Data Retirada</th><th>Devolução Prevista</th></tr>';
-    linhas = emp.length ? emp.map(b => '<tr><td><strong>' + b.nome + '</strong></td><td>' + (b.emprestadoPara ? b.emprestadoPara.nome : '-') + '</td><td>' + (b.dataEmprestimo ? new Date(b.dataEmprestimo).toLocaleDateString('pt-PT') : '-') + '</td><td>' + (b.dataDevolucaoPrev ? new Date(b.dataDevolucaoPrev).toLocaleDateString('pt-PT') : '-') + '</td></tr>').join('') : '<tr><td colspan="4" style="text-align:center;">Nenhum bem emprestado.</td></tr>';
-  } else if (tipo === 'abates') {
-    const ab = listaBens.filter(b => b.status === 'ABATIDO');
-    tituloDoc = 'Histórico Oficial de Abates Patrimoniais';
-    subtituloDoc = 'Total Abatidos: ' + ab.length;
-    cabecalho = '<tr><th>Bem</th><th>Motivo</th><th>Data Abate</th><th>Autorizado Por</th></tr>';
-    linhas = ab.length ? ab.map(b => '<tr><td><strong>' + b.nome + '</strong></td><td>' + (b.motivoAbate || '-') + '</td><td>' + (b.dataAbate ? new Date(b.dataAbate).toLocaleDateString('pt-PT') : '-') + '</td><td>' + (b.aprovadoPor || '-') + '</td></tr>').join('') : '<tr><td colspan="4" style="text-align:center;">Nenhum bem abatido.</td></tr>';
-  }
-
-  area.innerHTML = [
-    '<div class="report-paper" id="folhaRelatorioPat">',
-    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:14px;margin-bottom:18px;">',
-    '<div><h2 style="margin:0;color:#071b36;font-size:20px;text-transform:uppercase;">' + igrejaAtual.nome + '</h2><small style="color:#64748b;">' + (igrejaAtual.endereco || 'Departamento de Património') + '</small></div>',
-    '<div style="text-align:right;"><span style="background:#071b36;color:#facc15;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:800;">DOCUMENTO OFICIAL</span><p style="font-size:11px;color:#64748b;margin-top:5px;">' + dataHoje + '</p></div>',
-    '</div>',
-    '<div style="background:#f8fafc;border-left:5px solid #d4a017;padding:12px 16px;margin-bottom:18px;">',
-    '<h3 style="margin:0;color:#071b36;font-size:17px;text-transform:uppercase;">' + tituloDoc + '</h3>',
-    '<p style="margin:3px 0 0;color:#475569;font-size:13px;">' + subtituloDoc + '</p>',
-    '</div>',
-    '<table><thead>' + cabecalho + '</thead><tbody>' + linhas + '</tbody></table>',
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:45px;text-align:center;font-size:12px;">',
-    '<div><div style="border-top:1px solid #334155;padding-top:6px;font-weight:700;color:#071b36;">' + utilizadorAtual.nome + '</div><span style="color:#64748b;">Gestor(a) de Património</span></div>',
-    '<div><div style="border-top:1px solid #334155;padding-top:6px;font-weight:700;color:#071b36;">' + liderNome + '</div><span style="color:#64748b;">' + liderCargo + '</span></div>',
-    '</div>',
-    '</div>'
-  ].join('');
-
-  const btnPrint = document.createElement('button');
-  btnPrint.className = 'btn btn-primary no-print';
-  btnPrint.style.marginTop = '20px';
-  btnPrint.style.width = '100%';
-  btnPrint.textContent = '🖨️ Imprimir / Guardar PDF Oficial';
-  btnPrint.onclick = () => window.print();
-  document.getElementById('folhaRelatorioPat').appendChild(btnPrint);
+function imprimirEtiquetasTombo() {
+  const ativos = listaBens.filter(b => b.status !== 'ABATIDO');
+  if (!ativos.length) return alert('Nenhum bem ativo para gerar etiquetas.');
+  const win = window.open('', '_blank');
+  const d = win.document;
+  d.open();
+  d.write('\x3c!DOCTYPE html>\x3chtml lang="pt-AO">\x3chead>\x3cmeta charset="UTF-8">\x3ctitle>Etiquetas de Tombo A4\x3c/title>');
+  d.write('\x3cstyle>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.etq{border:2px solid #071b36;border-radius:8px;padding:10px;text-align:center;page-break-inside:avoid}.ig{font-size:10px;font-weight:bold;color:#071b36;text-transform:uppercase;border-bottom:1px solid #d4a017;padding-bottom:4px;margin-bottom:6px}.cod{font-family:monospace;font-size:15px;font-weight:900;background:#071b36;color:#facc15;padding:4px;border-radius:4px;margin:4px 0}.nm{font-size:12px;font-weight:bold;color:#0f172a}.loc{font-size:10px;color:#475569;margin-top:3px}\x3c/style>\x3c/head>\x3cbody>');
+  d.write('\x3cdiv class="grid">');
+  ativos.forEach(b => {
+    d.write('\x3cdiv class="etq">\x3cdiv class="ig">' + igrejaAtual.nome + '\x3c/div>\x3cdiv class="cod">' + (b.codigoTombo || 'TOMBO #' + b.id) + '\x3c/div>\x3cdiv class="nm">' + b.nome + '\x3c/div>\x3cdiv class="loc">' + b.categoria + ' • ' + b.localizacao + '\x3c/div>\x3c/div>');
+  });
+  d.write('\x3c/div>\x3c/body>\x3c/html>');
+  d.close();
+  setTimeout(() => win.print(), 400);
 }
 
 function fecharModais() {
   document.getElementById('modalBem').style.display = 'none';
   document.getElementById('modalAcao').style.display = 'none';
+  if (document.getElementById('modalManutencao')) document.getElementById('modalManutencao').style.display = 'none';
 }
+
 function atualizarAlertasDevolucao() {
   const box = document.getElementById('alertasDevolucaoPatrimonio');
   if (!box || !Array.isArray(listaBens)) return;

@@ -385,20 +385,30 @@ model Patrimonio {
   igrejaId        Int
   igreja          Igreja   @relation(fields: [igrejaId], references: [id], onDelete: Cascade)
   
+  codigoTombo     String?
   nome            String
-  categoria       String   // Mobiliário, Equipamento, Veículos, Imóveis
+  marcaModelo     String?
+  categoria       String   // Imóveis, Mobiliário, Equipamento de Som & Mídia, Instrumentos Musicais, Liturgia / Paramentos, Informática, Geradores & Energia, Veículos
+  quantidade      Int      @default(1)
+  valorUnitario   Float?
   localizacao     String
   valor           Float
   numeroSerie     String?
   dataAquisicao   DateTime?
-  estado          String   @default("Bom") // Novo, Bom, Danificado
+  origemAquisicao String   @default("Compra da Igreja") // Compra da Igreja, Doação / Oferta, Construção Própria, Transferência
+  fornecedorDoador String?
+  numeroDocumento String?  // Nº Fatura, Recibo ou Termo de Doação
+  garantiaAte     DateTime?
+  estado          String   @default("Bom") // Novo, Bom, Regular, Danificado, Em Manutenção
   responsavel     String?
+  observacoes     String?
+  historicoManutencao String? // JSON com lista de reparações/manutenções
   fotoUrl         String?
   
   status          String   @default("ATIVO") // ATIVO, EMPRESTADO, ABATIDO
   motivoAbate     String?
   dataAbate       DateTime?
-  aprovadoPor     String?  // Nome do Pastor que aprovou o abate
+  aprovadoPor     String?  // Nome do Pastor/Pároco que aprovou o abate
   
   // Dados de Empréstimo Atual
   emprestadoParaId Int?

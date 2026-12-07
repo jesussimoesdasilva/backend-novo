@@ -6,6 +6,7 @@ const c = require("../controllers/patrimonio.controller");
 router.get("/igreja/:igrejaId", c.listBens);
 router.post("/igreja/:igrejaId", c.createBem);
 router.put("/:id", c.updateBem);
+router.post("/:id/manutencao", c.addManutencao);
 router.put("/:id/devolver", c.devolverBem);
 
 // Membros aptos (com dízimo validado no mês)

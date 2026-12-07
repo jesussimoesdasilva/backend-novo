@@ -596,35 +596,58 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
           <p style="font-size:20px; font-weight:800; color:var(--cyan)" id="patPendentes">0</p>
         </div>
       </div>
-
       <div class="card">
-        <h3 id="formPatTitulo">➕ Adicionar Novo Bem</h3>
+        <h3 id="formPatTitulo">➕ Adicionar Novo Bem ao Tombo</h3>
         <div class="grid-2">
-          <div class="field"><label>Nome do Bem *</label><input id="patNome" placeholder="Ex: Mesa de Som Yamaha"></div>
+          <div class="field"><label>Código de Tombo (Automático se vazio)</label><input id="patTombo" placeholder="Ex: TOMBO-2026-0001"></div>
           <div class="field">
             <label>Categoria *</label>
             <select id="patCategoria">
-              <option value="Equipamento">Equipamento</option>
+              <option value="Imóveis">Imóveis / Terrenos</option>
               <option value="Mobiliário">Mobiliário</option>
+              <option value="Equipamento de Som & Mídia">Equipamento de Som & Mídia</option>
+              <option value="Instrumentos Musicais">Instrumentos Musicais</option>
+              <option value="Liturgia / Paramentos">Liturgia / Alfaias & Paramentos</option>
+              <option value="Informática">Informática & Escritório</option>
+              <option value="Geradores & Energia">Geradores & Energia</option>
               <option value="Veículos">Veículos</option>
-              <option value="Imóveis">Imóveis</option>
+              <option value="Equipamento">Equipamento (Geral)</option>
             </select>
           </div>
-          <div class="field"><label>Localização Atual *</label><input id="patLocal" placeholder="Ex: Templo Principal"></div>
-          <div class="field"><label>Valor Estimado (Kz) *</label><input type="number" id="patValor" placeholder="Ex: 250000"></div>
+          <div class="field"><label>Nome do Bem *</label><input id="patNome" placeholder="Ex: Mesa de Som / Cadeiras"></div>
+          <div class="field"><label>Marca / Modelo</label><input id="patMarca" placeholder="Ex: Yamaha MG16XU"></div>
+          <div class="field"><label>Quantidade *</label><input type="number" id="patQtd" value="1" min="1" oninput="recalcularValorPatSub()"></div>
+          <div class="field"><label>Valor Unitário (Kz) *</label><input type="number" id="patValUnit" placeholder="Ex: 50000" oninput="recalcularValorPatSub()"></div>
+          <div class="field"><label>Valor Total Estimado (Kz) *</label><input type="number" id="patValor" placeholder="Calculado automaticamente"></div>
+          <div class="field"><label>Localização Atual *</label><input id="patLocal" placeholder="Ex: Templo Principal, Sacristia"></div>
+          <div class="field">
+            <label>Origem / Aquisição</label>
+            <select id="patOrigem">
+              <option value="Compra da Igreja">Compra da Igreja</option>
+              <option value="Doação / Oferta">Doação / Oferta de Fiel</option>
+              <option value="Construção Própria">Construção Própria</option>
+              <option value="Transferência">Transferência / Diocese</option>
+            </select>
+          </div>
+          <div class="field"><label>Fornecedor / Nome do Doador</label><input id="patFornecedor" placeholder="Loja ou fiel que doou"></div>
+          <div class="field"><label>Nº Fatura / Recibo</label><input id="patDocumento" placeholder="Ex: FT 2026/104"></div>
           <div class="field"><label>Nº de Série / Matrícula</label><input id="patSerie"></div>
           <div class="field"><label>Data de Aquisição</label><input type="date" id="patData"></div>
+          <div class="field"><label>Garantia Válida Até</label><input type="date" id="patGarantia"></div>
           <div class="field">
             <label>Estado de Conservação</label>
             <select id="patEstado">
               <option value="Novo">Novo</option>
               <option value="Bom" selected>Bom</option>
+              <option value="Regular">Regular</option>
               <option value="Danificado">Danificado</option>
+              <option value="Em Manutenção">Em Manutenção</option>
             </select>
           </div>
-          <div class="field"><label>Responsável Direto</label><input id="patResp" placeholder="Ex: Diácono Carlos"></div>
+          <div class="field"><label>Responsável Direto</label><input id="patResp" placeholder="Nome do responsável"></div>
+          <div class="field" style="grid-column:1/-1"><label>Observações Técnicas</label><input id="patObs" placeholder="Características, cor, estado técnico..."></div>
           <div class="field" style="grid-column:1/-1">
-            <button class="btn btn-primary" onclick="salvarBemPatrimonio()" style="width:100%" id="btnSalvarPat">💾 Guardar Bem</button>
+            <button class="btn btn-primary" onclick="salvarBemPatrimonio()" style="width:100%" id="btnSalvarPat">💾 Guardar no Tombo</button>
             <button class="btn btn-outline" onclick="cancelarEdicaoPat()" style="width:100%;margin-top:8px;display:none" id="btnCancelarPat">Cancelar Edição</button>
           </div>
         </div>
@@ -637,6 +660,7 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
             <button class="btn btn-outline" onclick="imprimirRelatorioPat('inventario')">🖨️ Inventário</button>
             <button class="btn btn-outline" onclick="imprimirRelatorioPat('emprestados')">🖨️ Emprestados</button>
             <button class="btn btn-outline" onclick="imprimirRelatorioPat('abates')">🖨️ Abates</button>
+            <button class="btn btn-primary" onclick="imprimirEtiquetasTomboSub()" style="padding:7px 12px;font-size:12px;">🏷️ Etiquetas Tombo (A4)</button>
           </div>
         </div>
         <div id="listaPatrimonioAdmin" class="empty">A carregar...</div>
@@ -2515,6 +2539,12 @@ async function darAcessoPatrimonio(id, nome) {
   } catch (e) { toast(e.message, 'error'); }
 }
 
+function recalcularValorPatSub() {
+  const q = Math.max(1, Number(document.getElementById('patQtd')?.value || 1));
+  const u = Number(document.getElementById('patValUnit')?.value || 0);
+  if (u > 0) document.getElementById('patValor').value = q * u;
+}
+
 async function carregarPatrimonioAdmin() {
   try {
     const [resBens, resPed] = await Promise.all([
@@ -2540,7 +2570,8 @@ async function carregarPatrimonioAdmin() {
     let rows = '';
     bens.forEach(b => {
       let badge = b.status === 'ATIVO' ? 'Ativo' : (b.status === 'EMPRESTADO' ? 'Emprestado (' + (b.emprestadoPara ? b.emprestadoPara.nome : '') + ')' : 'Abatido');
-      let acoes = '';
+      const qtdTxt = (b.quantidade && b.quantidade > 1) ? ' (' + b.quantidade + ' un.)' : '';
+      let acoes = '<button class="btn btn-outline" style="padding:4px 8px;font-size:11px" onclick="imprimirFichaBemSub(' + b.id + ')">📄 Ficha</button> ';
       if (b.status !== 'ABATIDO') {
         acoes += '<button class="btn btn-outline" style="padding:4px 8px;font-size:11px" onclick="editarBemPat(' + b.id + ')">Editar</button> ';
         acoes += '<button class="btn btn-outline" style="padding:4px 8px;font-size:11px" onclick="abrirModalPedidoPat(' + b.id + ', \'MOVIMENTACAO\')">Mover</button> ';
@@ -2551,9 +2582,9 @@ async function carregarPatrimonioAdmin() {
         }
         acoes += '<button class="btn btn-danger" style="padding:4px 8px;font-size:11px" onclick="abrirModalPedidoPat(' + b.id + ', \'ABATE\')">Abater</button>';
       }
-      rows += '<tr><td><strong>' + b.nome + '</strong></td><td>' + b.categoria + '</td><td>' + b.localizacao + '</td><td>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</td><td>' + badge + '</td><td>' + acoes + '</td></tr>';
+      rows += '<tr><td><small style="color:var(--gold);font-family:monospace;">' + (b.codigoTombo || 'S/ TOMBO') + '</small><br><strong>' + b.nome + '</strong>' + qtdTxt + '<br><small style="color:var(--muted);">' + (b.marcaModelo || '') + ' • ' + (b.origemAquisicao || 'Compra') + '</small></td><td>' + b.categoria + '</td><td>' + b.localizacao + '</td><td>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</td><td>' + badge + '</td><td>' + acoes + '</td></tr>';
     });
-    div.innerHTML = '<table><thead><tr><th>Bem</th><th>Categoria</th><th>Local</th><th>Valor</th><th>Estado</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    div.innerHTML = '<table><thead><tr><th>Tombo / Bem</th><th>Categoria</th><th>Local</th><th>Valor</th><th>Estado</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table>';
   } catch (e) { toast('Erro ao carregar património', 'error'); }
 }
 
@@ -2564,14 +2595,23 @@ async function salvarBemPatrimonio() {
   if (!nome || !localizacao || !valor) return toast('Preencha nome, localização e valor', 'error');
 
   const payload = {
+    codigoTombo: document.getElementById('patTombo').value.trim(),
     nome,
+    marcaModelo: document.getElementById('patMarca').value.trim(),
     categoria: document.getElementById('patCategoria').value,
+    quantidade: Number(document.getElementById('patQtd').value || 1),
+    valorUnitario: document.getElementById('patValUnit').value,
     localizacao,
     valor: Number(valor),
+    origemAquisicao: document.getElementById('patOrigem').value,
+    fornecedorDoador: document.getElementById('patFornecedor').value.trim(),
+    numeroDocumento: document.getElementById('patDocumento').value.trim(),
     numeroSerie: document.getElementById('patSerie').value.trim(),
     dataAquisicao: document.getElementById('patData').value || null,
+    garantiaAte: document.getElementById('patGarantia').value || null,
     estado: document.getElementById('patEstado').value,
-    responsavel: document.getElementById('patResp').value.trim()
+    responsavel: document.getElementById('patResp').value.trim() || 'Subadmin',
+    observacoes: document.getElementById('patObs').value.trim()
   };
 
   try {
@@ -2582,7 +2622,7 @@ async function salvarBemPatrimonio() {
       body: JSON.stringify(payload)
     });
     if (!r.ok) throw new Error('Erro ao guardar bem');
-    toast(patEditandoId ? 'Bem atualizado!' : 'Bem adicionado!', 'success');
+    toast(patEditandoId ? 'Bem atualizado!' : 'Bem registado no Tombo!', 'success');
     cancelarEdicaoPat();
     carregarPatrimonioAdmin();
   } catch (e) { toast(e.message, 'error'); }
@@ -2592,25 +2632,37 @@ function editarBemPat(id) {
   const b = listaBensCache.find(x => x.id === id);
   if (!b) return;
   patEditandoId = id;
+  document.getElementById('patTombo').value = b.codigoTombo || '';
   document.getElementById('patNome').value = b.nome;
+  document.getElementById('patMarca').value = b.marcaModelo || '';
   document.getElementById('patCategoria').value = b.categoria;
+  document.getElementById('patQtd').value = b.quantidade || 1;
+  document.getElementById('patValUnit').value = b.valorUnitario || b.valor || '';
   document.getElementById('patLocal').value = b.localizacao;
   document.getElementById('patValor').value = b.valor;
+  document.getElementById('patOrigem').value = b.origemAquisicao || 'Compra da Igreja';
+  document.getElementById('patFornecedor').value = b.fornecedorDoador || '';
+  document.getElementById('patDocumento').value = b.numeroDocumento || '';
   document.getElementById('patSerie').value = b.numeroSerie || '';
   document.getElementById('patData').value = b.dataAquisicao ? b.dataAquisicao.split('T')[0] : '';
+  document.getElementById('patGarantia').value = b.garantiaAte ? b.garantiaAte.split('T')[0] : '';
   document.getElementById('patEstado').value = b.estado || 'Bom';
   document.getElementById('patResp').value = b.responsavel || '';
-  document.getElementById('formPatTitulo').textContent = 'Editar Bem';
-  document.getElementById('btnSalvarPat').textContent = 'Atualizar Bem';
+  document.getElementById('patObs').value = b.observacoes || '';
+  document.getElementById('formPatTitulo').textContent = '✏️ Editar Bem (' + (b.codigoTombo || '#' + b.id) + ')';
+  document.getElementById('btnSalvarPat').textContent = '💾 Atualizar Bem';
   document.getElementById('btnCancelarPat').style.display = 'block';
 }
 
 function cancelarEdicaoPat() {
   patEditandoId = null;
-  document.getElementById('formPatTitulo').textContent = 'Adicionar Novo Bem';
-  document.getElementById('btnSalvarPat').textContent = 'Guardar Bem';
+  document.getElementById('formPatTitulo').textContent = '➕ Adicionar Novo Bem ao Tombo';
+  document.getElementById('btnSalvarPat').textContent = '💾 Guardar no Tombo';
   document.getElementById('btnCancelarPat').style.display = 'none';
-  ['patNome','patLocal','patValor','patSerie','patData','patResp'].forEach(id => document.getElementById(id).value = '');
+  ['patTombo','patNome','patMarca','patValUnit','patLocal','patValor','patFornecedor','patDocumento','patSerie','patData','patGarantia','patResp','patObs'].forEach(id => {
+    if (document.getElementById(id)) document.getElementById(id).value = '';
+  });
+  if (document.getElementById('patQtd')) document.getElementById('patQtd').value = '1';
 }
 
 async function abrirModalPedidoPat(patrimonioId, tipo) {
@@ -2676,17 +2728,117 @@ async function devolverBemPat(id) {
   } catch (e) { toast('Erro ao devolver', 'error'); }
 }
 
+function imprimirFichaBemSub(id) {
+  const b = listaBensCache.find(x => x.id === id);
+  if (!b) return;
+  const win = window.open('', '_blank');
+  const d = win.document;
+  d.open();
+  const style = d.createElement('style');
+  style.textContent = '@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;padding:10px;color:#1e293b}h2{color:#071b36;border-bottom:3px solid #071b36;padding-bottom:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;font-size:13px}.box{border:1px solid #cbd5e1;padding:12px;border-radius:8px;margin-top:14px}';
+  d.head.appendChild(style);
+  const h2 = d.createElement('h2');
+  h2.textContent = igrejaAtual.nome + ' — Ficha de Tombo (' + (b.codigoTombo || '#' + b.id) + ')';
+  d.body.appendChild(h2);
+  const box = d.createElement('div');
+  box.className = 'box grid';
+  const campos = [
+    ['Designação', b.nome],
+    ['Marca / Modelo', b.marcaModelo || '-'],
+    ['Categoria', b.categoria],
+    ['Quantidade', (b.quantidade || 1) + ' un.'],
+    ['Localização', b.localizacao],
+    ['Estado', b.estado + ' (' + b.status + ')'],
+    ['Origem', b.origemAquisicao || 'Compra da Igreja'],
+    ['Fornecedor / Doador', b.fornecedorDoador || '-'],
+    ['Nº Fatura / Recibo', b.numeroDocumento || '-'],
+    ['Nº Série', b.numeroSerie || '-'],
+    ['Valor Total', (b.valor || 0).toLocaleString('pt-AO') + ' Kz'],
+    ['Responsável', b.responsavel || '-']
+  ];
+  campos.forEach(([k, v]) => {
+    const item = d.createElement('div');
+    const st = d.createElement('strong');
+    st.textContent = k + ': ';
+    item.appendChild(st);
+    item.appendChild(d.createTextNode(v));
+    box.appendChild(item);
+  });
+  d.body.appendChild(box);
+  const obs = d.createElement('p');
+  obs.style.marginTop = '14px';
+  obs.style.fontSize = '13px';
+  obs.textContent = 'Observações: ' + (b.observacoes || '-');
+  d.body.appendChild(obs);
+  d.close();
+  setTimeout(() => win.print(), 300);
+}
+
+function imprimirEtiquetasTomboSub() {
+  const ativos = listaBensCache.filter(b => b.status !== 'ABATIDO');
+  if (!ativos.length) return toast('Nenhum bem ativo para etiquetas', 'error');
+  const win = window.open('', '_blank');
+  const d = win.document;
+  d.open();
+  const style = d.createElement('style');
+  style.textContent = '@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.etq{border:2px solid #071b36;border-radius:8px;padding:10px;text-align:center;page-break-inside:avoid}.ig{font-size:10px;font-weight:bold;color:#071b36;text-transform:uppercase;border-bottom:1px solid #d4a017;padding-bottom:3px}.cod{font-family:monospace;font-size:14px;font-weight:900;background:#071b36;color:#facc15;padding:4px;margin:4px 0;border-radius:4px}.nm{font-size:12px;font-weight:bold}.loc{font-size:10px;color:#475569}';
+  d.head.appendChild(style);
+  const grid = d.createElement('div');
+  grid.className = 'grid';
+  ativos.forEach(b => {
+    const etq = d.createElement('div');
+    etq.className = 'etq';
+    const ig = d.createElement('div');
+    ig.className = 'ig';
+    ig.textContent = igrejaAtual.nome;
+    const cod = d.createElement('div');
+    cod.className = 'cod';
+    cod.textContent = b.codigoTombo || 'TOMBO #' + b.id;
+    const nm = d.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = b.nome;
+    const loc = d.createElement('div');
+    loc.className = 'loc';
+    loc.textContent = b.categoria + ' • ' + b.localizacao;
+    etq.appendChild(ig);
+    etq.appendChild(cod);
+    etq.appendChild(nm);
+    etq.appendChild(loc);
+    grid.appendChild(etq);
+  });
+  d.body.appendChild(grid);
+  d.close();
+  setTimeout(() => win.print(), 300);
+}
+
 function imprimirRelatorioPat(tipo) {
   let dados = listaBensCache;
   let titulo = 'Inventário Completo de Património';
   if (tipo === 'emprestados') { dados = listaBensCache.filter(b => b.status === 'EMPRESTADO'); titulo = 'Relatório de Bens Emprestados'; }
   if (tipo === 'abates') { dados = listaBensCache.filter(b => b.status === 'ABATIDO'); titulo = 'Histórico de Abates'; }
-
   const win = window.open('', '_blank');
-  let linhas = dados.map(b => '<tr><td>' + b.nome + '</td><td>' + b.categoria + '</td><td>' + b.localizacao + '</td><td>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</td><td>' + b.status + '</td></tr>').join('');
-  win.document.write('<html><head><title>' + titulo + '</title><style>body{font-family:sans-serif;padding:30px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#020617;color:#fff}</style></head><body><h2>' + igrejaAtual.nome + ' - ' + titulo + '</h2><table><thead><tr><th>Bem</th><th>Categoria</th><th>Local</th><th>Valor</th><th>Estado</th></tr></thead><tbody>' + linhas + '</tbody></table></body></html>');
-  win.document.close();
-  win.print();
+  const d = win.document;
+  d.open();
+  const h2 = d.createElement('h2');
+  h2.textContent = igrejaAtual.nome + ' - ' + titulo;
+  d.body.appendChild(h2);
+  const tbl = d.createElement('table');
+  tbl.style.width = '100%';
+  tbl.style.borderCollapse = 'collapse';
+  dados.forEach(b => {
+    const tr = d.createElement('tr');
+    [b.codigoTombo || '-', b.nome, b.categoria, b.localizacao, (b.valor || 0).toLocaleString('pt-AO') + ' Kz', b.status].forEach(txt => {
+      const td = d.createElement('td');
+      td.style.border = '1px solid #ccc';
+      td.style.padding = '8px';
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+    tbl.appendChild(tr);
+  });
+  d.body.appendChild(tbl);
+  d.close();
+  setTimeout(() => win.print(), 300);
 }
 
 function filtrarTabelaMembros(containerId, termo) {

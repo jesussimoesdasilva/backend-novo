@@ -23,6 +23,20 @@ async function updateBem(req, res, next) {
   try { res.json(await service.updateBem(req.params.id, req.body)); } catch (err) { next(err); }
 }
 
+async function addManutencao(req, res, next) {
+  try {
+    const bem = await service.registarManutencao(req.params.id, req.body);
+    await registarAuditoria({
+      igrejaId: bem.igrejaId,
+      modulo: "PATRIMÓNIO",
+      acao: "Manutenção / Reparação",
+      detalhes: `${bem.nome} (${bem.codigoTombo || ""}) — ${req.body.descricao} (${Number(req.body.custo || 0).toLocaleString("pt-AO")} Kz)`,
+      responsavel: req.body.registadoPor || "Gestor de Património"
+    });
+    res.json(bem);
+  } catch (err) { next(err); }
+}
+
 async function devolverBem(req, res, next) {
   try {
     const bem = await service.devolverBem(req.params.id);
@@ -74,4 +88,4 @@ async function responderPedido(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { listBens, createBem, updateBem, devolverBem, listMembrosAptos, criarPedido, listPedidos, responderPedido };
+module.exports = { listBens, createBem, updateBem, devolverBem, listMembrosAptos, criarPedido, listPedidos, responderPedido, addManutencao };
