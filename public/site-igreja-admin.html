@@ -966,6 +966,8 @@ async function carregarSobre() {
   try {
     const r = await fetch(API + '/igrejas/' + igrejaAtual.id);
     const ig = await r.json();
+    igrejaAtual = { ...igrejaAtual, ...ig };
+    localStorage.setItem('subadmin_' + slug, JSON.stringify(igrejaAtual));
     document.getElementById('igNome').value = ig.nome || '';
     document.getElementById('igDescricao').value = ig.descricao || '';
     document.getElementById('igSlogan').value = ig.slogan || '';
@@ -2741,41 +2743,28 @@ async function devolverBemPat(id) {
 function imprimirFichaBemSub(id) {
   const b = listaBensCache.find(x => x.id === id);
   if (!b) return;
+  let mans = [];
+  try { mans = JSON.parse(b.historicoManutencao || '[]'); } catch (e) { mans = []; }
+
   const isCat = Boolean(igrejaAtual.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igrejaAtual.nome || '');
   const cargoLider = isCat ? 'O Pároco' : 'O Pastor';
   const logoSrc = igrejaAtual.logoUrl || (igrejaAtual.icone && (igrejaAtual.icone.startsWith('http') || igrejaAtual.icone.startsWith('/')) ? igrejaAtual.icone : '');
+  const imgTag = logoSrc ? '<img src="' + logoSrc + '" style="width:54px;height:54px;object-fit:contain;border-radius:8px;">' : '';
 
   const win = window.open('', '_blank');
   const d = win.document;
   d.open();
-  const st = d.createElement('style');
-  st.textContent = '@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;color:#1e293b;background:#fff}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:10px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:52px;height:52px;object-fit:contain;border-radius:8px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}.ass{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:45px;text-align:center;font-size:12px}.ln{border-top:1px solid #334155;padding-top:6px;font-weight:bold}';
-  d.head.appendChild(st);
-
-  const head = d.createElement('div'); head.className = 'head';
-  const brand = d.createElement('div'); brand.className = 'brand';
-  if (logoSrc) { const im = d.createElement('img'); im.src = logoSrc; brand.appendChild(im); }
-  const bTxt = d.createElement('div');
-  const igN = d.createElement('strong'); igN.style.cssText = 'font-size:18px;color:#071b36;display:block;'; igN.textContent = igrejaAtual.nome;
-  const sub = d.createElement('small'); sub.textContent = 'Ficha Individual de Património • ' + (b.codigoTombo || 'PAT #' + b.id);
-  bTxt.appendChild(igN); bTxt.appendChild(sub); brand.appendChild(bTxt); head.appendChild(brand); d.body.appendChild(head);
-
-  const box = d.createElement('div'); box.className = 'box';
-  [['Designação', b.nome], ['Marca/Modelo', b.marcaModelo || '-'], ['Categoria', b.categoria], ['Quantidade', (b.quantidade || 1) + ' un.'], ['Localização', b.localizacao], ['Estado', b.estado], ['Origem', b.origemAquisicao || 'Compra'], ['Fornecedor/Doador', b.fornecedorDoador || '-'], ['Nº Fatura/Recibo', b.numeroDocumento || '-'], ['Nº Série', b.numeroSerie || '-'], ['Valor Total', (b.valor || 0).toLocaleString('pt-AO') + ' Kz'], ['Responsável', b.responsavel || '-']].forEach(([k, v]) => {
-    const it = d.createElement('div'); const s = d.createElement('strong'); s.textContent = k + ': ';
-    it.appendChild(s); it.appendChild(d.createTextNode(v)); box.appendChild(it);
-  });
-  d.body.appendChild(box);
-
-  const ass = d.createElement('div'); ass.className = 'ass';
-  const c1 = d.createElement('div'); const l1 = d.createElement('div'); l1.className = 'ln'; l1.textContent = b.responsavel || 'Administração / Património';
-  const s1 = d.createElement('span'); s1.textContent = 'Responsável pelo Património'; c1.appendChild(l1); c1.appendChild(s1);
-  const c2 = d.createElement('div'); const l2 = d.createElement('div'); l2.className = 'ln'; l2.textContent = liderAtualNomeSub || '_____________________________';
-  const s2 = d.createElement('span'); s2.textContent = cargoLider; c2.appendChild(l2); c2.appendChild(s2);
-  ass.appendChild(c1); ass.appendChild(c2); d.body.appendChild(ass);
+  d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Ficha Patrimonial</title>');
+  d.write('<style>@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;color:#1e293b;line-height:1.5;background:#fff}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:12px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:14px}.box h3{margin:0 0 10px;color:#071b36;font-size:13px;text-transform:uppercase;border-bottom:1px solid #e2e8f0;padding-bottom:4px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}</style></head><body>');
+  d.write('<div class="head"><div class="brand">' + imgTag + '<div><strong style="font-size:18px;color:#071b36;">' + igrejaAtual.nome + '</strong><br><small>Departamento de Património • Ficha Individual de Inventário</small></div></div><div style="text-align:right;"><span style="background:#071b36;color:#facc15;padding:4px 10px;border-radius:6px;font-weight:bold;font-size:12px;">' + (b.codigoTombo || 'PAT #' + b.id) + '</span><br><small>Emissão: ' + new Date().toLocaleDateString('pt-PT') + '</small></div></div>');
+  d.write('<div class="box"><h3>1. Caracterização do Bem</h3><div class="grid"><div><strong>Designação:</strong> ' + b.nome + '</div><div><strong>Marca / Modelo:</strong> ' + (b.marcaModelo || '-') + '</div><div><strong>Categoria:</strong> ' + b.categoria + '</div><div><strong>Nº de Série:</strong> ' + (b.numeroSerie || 'S/N') + '</div><div><strong>Quantidade:</strong> ' + (b.quantidade || 1) + ' unidade(s)</div><div><strong>Estado Atual:</strong> ' + b.estado + ' (' + b.status + ')</div><div><strong>Localização:</strong> ' + b.localizacao + '</div><div><strong>Responsável:</strong> ' + (b.responsavel || '-') + '</div></div></div>');
+  d.write('<div class="box"><h3>2. Aquisição e Valor Patrimonial</h3><div class="grid"><div><strong>Origem:</strong> ' + (b.origemAquisicao || 'Compra da Igreja') + '</div><div><strong>Fornecedor / Doador:</strong> ' + (b.fornecedorDoador || '-') + '</div><div><strong>Nº Fatura / Recibo:</strong> ' + (b.numeroDocumento || '-') + '</div><div><strong>Data Aquisição:</strong> ' + (b.dataAquisicao ? new Date(b.dataAquisicao).toLocaleDateString('pt-PT') : '-') + '</div><div><strong>Garantia até:</strong> ' + (b.garantiaAte ? new Date(b.garantiaAte).toLocaleDateString('pt-PT') : 'N/A') + '</div><div><strong>Valor Total:</strong> <strong>' + (b.valor || 0).toLocaleString('pt-AO') + ' Kz</strong></div></div>' + (b.observacoes ? '<p style="margin:10px 0 0;font-size:12px;"><strong>Observações:</strong> ' + b.observacoes + '</p>' : '') + '</div>');
+  d.write('<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:45px;text-align:center;font-size:12px;"><div><div style="border-top:1px solid #334155;padding-top:6px;font-weight:bold;">' + (b.responsavel || 'Administração / Património') + '</div><span>Gestor(a) de Património</span></div><div><div style="border-top:1px solid #334155;padding-top:6px;font-weight:bold;">' + (liderAtualNomeSub || '_____________________________') + '</div><span>' + cargoLider + '</span></div></div>');
+  d.write('</body></html>');
   d.close();
-  setTimeout(() => win.print(), 350);
+  setTimeout(() => win.print(), 400);
 }
+
 function imprimirEtiquetasTomboSub() {
   const ativos = listaBensCache.filter(b => b.status !== 'ABATIDO');
   if (!ativos.length) return toast('Nenhum bem ativo para etiquetas', 'error');
