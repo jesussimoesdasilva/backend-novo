@@ -212,7 +212,7 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
         <span class="icon">🏛️</span> Painel do Património
       </button>
       <button class="nav-item" onclick="window.open('/igreja/' + slug + '/financeiro', '_blank')">
-        <span class="icon">💰</span> Painel Financeiro
+        <span class="icon">💰</span> Painel da Tesouraria
       </button>
 
       <button class="nav-item" onclick="section('patrimonio',this)"><span class="icon">📦</span> Gerir Património</button>
@@ -2044,7 +2044,7 @@ async function carregarMembros() {
     <option value="Pastor Presidente" ${m.cargo === 'Pastor Presidente' ? 'selected' : ''}>Pastor Presidente</option>
     <option value="Pastor Auxiliar" ${m.cargo === 'Pastor Auxiliar' ? 'selected' : ''}>Pastor Auxiliar</option>
     <option value="Secretário" ${m.cargo === 'Secretário' ? 'selected' : ''}>Secretário</option>
-    <option value="Financeiro" ${m.cargo === 'Financeiro' ? 'selected' : ''}>Financeiro</option>
+    <option value="Tesoureiro" ${m.cargo === 'Tesoureiro' || m.cargo === 'Financeiro' ? 'selected' : ''}>Tesoureiro</option>
     <option value="Gestor de Património" ${m.cargo === 'Gestor de Património' ? 'selected' : ''}>Gestor de Património</option>
     <option value="Líder de Departamento" ${m.cargo === 'Líder de Departamento' ? 'selected' : ''}>Líder de Departamento</option>
     <option value="Líder de Sector" ${m.cargo === 'Líder de Sector' ? 'selected' : ''}>Líder de Sector</option>
