@@ -580,7 +580,13 @@ async function gerarPDFPresencasSecretario(req, res) {
 async function editarMembroSecretario(req, res) {
   try {
     const { id } = req.params;
-    const { departamentoId, dataBatismo, dataPrimeiraComunhao, dataCrisma, dataCasamento, dataObito } = req.body;
+    const {
+      departamentoId, dataBatismo, dataPrimeiraComunhao, dataCrisma,
+      dataCasamento, dataObito, status, statusData, statusObservacao
+    } = req.body;
+
+    let statusFinal = status || undefined;
+    if (dataObito) statusFinal = "OBITO";
 
     const membro = await prisma.membro.update({
       where: { id: Number(id) },
@@ -590,7 +596,10 @@ async function editarMembroSecretario(req, res) {
         dataPrimeiraComunhao: dataPrimeiraComunhao ? new Date(dataPrimeiraComunhao) : null,
         dataCrisma: dataCrisma ? new Date(dataCrisma) : null,
         dataCasamento: dataCasamento ? new Date(dataCasamento) : null,
-        dataObito: dataObito ? new Date(dataObito) : null
+        dataObito: dataObito ? new Date(dataObito) : null,
+        status: statusFinal,
+        statusData: statusData ? new Date(statusData) : (dataObito ? new Date(dataObito) : null),
+        statusObservacao: statusObservacao !== undefined ? (statusObservacao || null) : undefined
       }
     });
     res.json(membro);

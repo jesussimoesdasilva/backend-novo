@@ -83,7 +83,9 @@ model Membro {
   dataCasamento   DateTime?       // <-- NOVO
   dataObito       DateTime?       // <-- NOVO
   cargo           String   @default("Membro")
-  status          String   @default("PENDENTE")
+  status          String   @default("ATIVO") // ATIVO, PENDENTE, TRANSFERIDO, DESISTENTE, OBITO
+  statusData      DateTime?
+  statusObservacao String?
   role            String   @default("member")
   ultimaAtividade DateTime?
   bensEmprestados    Patrimonio[]       @relation("BemEmprestadoMembro")

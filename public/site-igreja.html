@@ -3924,7 +3924,7 @@ async function iniciarCarrosselAniversariantes(igrejaObj) {
     const mesHoje = hoje.getUTCMonth() + 1;
 
     listaAnivHoje = lista.filter(m => {
-      if (!m.dataNascimento || m.dataObito) return false;
+      if (!m.dataNascimento || m.dataObito || ['TRANSFERIDO','DESISTENTE','OBITO'].includes((m.status || '').toUpperCase())) return false;
       const dt = new Date(m.dataNascimento);
       return dt.getUTCDate() === diaHoje && (dt.getUTCMonth() + 1) === mesHoje;
     });
