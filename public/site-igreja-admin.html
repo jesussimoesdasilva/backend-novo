@@ -427,11 +427,28 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
     <!-- RELATÓRIOS -->
     <div id="section-relatorios" class="section">
       <div class="card no-print">
-        <h3>📊 Central de Relatórios</h3>
-        <p style="color:var(--muted); font-size:13px; margin-bottom:20px;">Selecione o relatório que deseja visualizar e imprimir.</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+          <div>
+            <h3 style="margin:0;">📊 Central de Relatórios</h3>
+            <p style="color:var(--muted); font-size:13px; margin-top:4px;">Selecione o relatório ou a Auditoria / Memória Anual da igreja.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;background:rgba(2,6,23,.75);border:1px solid var(--gold);padding:8px 14px;border-radius:10px;">
+            <label style="color:var(--gold);font-weight:800;font-size:12px;">📅 Ano:</label>
+            <select id="anoAuditoriaSub" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;font-weight:700;font-size:13px;">
+              <option value="2026" selected>2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+            </select>
+          </div>
+        </div>
         
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px;">
-          <button class="btn btn-primary" onclick="gerarRelatorioMembros()" style="padding:20px; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:10px;">
+          <button class="btn btn-primary" onclick="gerarRelatorioAuditoriaAnual()" style="padding:20px; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:10px; border:2px solid #fff;">
+            <span style="font-size:30px;">📜</span> Auditoria / Memória Anual
+          </button>
+
+          <button class="btn btn-outline" onclick="gerarRelatorioMembros()" style="padding:20px; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:10px;">
             <span style="font-size:30px;">👥</span> Relatório de Membros
           </button>
           
@@ -1296,6 +1313,182 @@ async function apagarOferta(id) {
   }
 }
 
+async function gerarRelatorioAuditoriaAnual() {
+  const ano = document.getElementById('anoAuditoriaSub')?.value || String(new Date().getFullYear());
+  const div = document.getElementById('areaRelatorio');
+  const content = document.getElementById('conteudoRelatorio');
+  div.style.display = 'block';
+  content.textContent = 'A compilar Auditoria e Memória Anual de ' + ano + '...';
+
+  const doAno = (dt) => dt && String(new Date(dt).getFullYear()) === String(ano);
+  const fmt = (dt) => dt ? new Date(dt).toLocaleDateString('pt-PT') : '-';
+
+  try {
+    const [rMem, rOfer, rPat, rDocs, rPast] = await Promise.all([
+      fetch(API + '/membros/igreja/' + igrejaAtual.id),
+      fetch(API + '/ofertas/igreja/' + igrejaAtual.id),
+      fetch(API + '/patrimonio/igreja/' + igrejaAtual.id),
+      fetch(API + '/documentos/igreja/' + igrejaAtual.id),
+      fetch(API + '/pastores/igreja/' + igrejaAtual.id)
+    ]);
+
+    const membros = await rMem.json().catch(() => []);
+    const ofertas = await rOfer.json().catch(() => []);
+    const bens = await rPat.json().catch(() => []);
+    const docs = await rDocs.json().catch(() => []);
+    const pastores = await rPast.json().catch(() => []);
+
+    const isCat = Boolean(igrejaAtual.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igrejaAtual.nome || '');
+    const cargoLider = isCat ? 'O Pároco' : 'O Pastor Presidente';
+    let nomeLider = '';
+    if (Array.isArray(pastores) && pastores.length > 0) {
+      const pres = pastores.find(p => /presidente|pároco|paroco|titular/i.test(p.cargo || '')) || pastores[0];
+      nomeLider = pres.nome || '';
+    }
+
+    window._auditoriaTemp = {
+      ano, isCat, cargoLider, nomeLider,
+      ativos: membros.filter(m => !m.dataObito && !['TRANSFERIDO', 'DESISTENTE', 'OBITO'].includes((m.status || '').toUpperCase())),
+      novos: membros.filter(m => doAno(m.criadoEm)),
+      batizados: membros.filter(m => doAno(m.dataBatismo)),
+      comunhao: membros.filter(m => doAno(m.dataPrimeiraComunhao)),
+      crisma: membros.filter(m => doAno(m.dataCrisma)),
+      casados: membros.filter(m => doAno(m.dataCasamento)),
+      transferidos: membros.filter(m => (m.status || '').toUpperCase() === 'TRANSFERIDO' && (!m.statusData || doAno(m.statusData))),
+      desistentes: membros.filter(m => (m.status || '').toUpperCase() === 'DESISTENTE' && (!m.statusData || doAno(m.statusData))),
+      falecidos: membros.filter(m => (m.dataObito && doAno(m.dataObito)) || ((m.status || '').toUpperCase() === 'OBITO' && (!m.statusData || doAno(m.statusData)))),
+      validadas: ofertas.filter(o => o.status === 'VALIDADO' && doAno(o.validadoEm || o.criadoEm)),
+      bensAno: bens.filter(b => doAno(b.dataAquisicao || b.criadoEm)),
+      bensAtivos: bens.filter(b => b.status !== 'ABATIDO'),
+      docsAno: docs.filter(d => doAno(d.criadoEm)),
+      fmt
+    };
+    renderizarFolhaAuditoriaAnual();
+    div.scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    content.textContent = 'Erro ao compilar Auditoria Anual: ' + e.message;
+  }
+}
+
+function renderizarFolhaAuditoriaAnual() {
+  const d = window._auditoriaTemp;
+  const content = document.getElementById('conteudoRelatorio');
+  if (!d || !content) return;
+  content.innerHTML = '';
+
+  const paper = document.createElement('div');
+  paper.style.cssText = 'background:#ffffff;color:#0f172a;padding:34px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.5);margin-top:20px;';
+
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:12px;margin-bottom:20px;';
+  const brand = document.createElement('div');
+  brand.style.cssText = 'display:flex;align-items:center;gap:14px;';
+  const logoSrc = igrejaAtual.logoUrl || (igrejaAtual.icone && (igrejaAtual.icone.startsWith('http') || igrejaAtual.icone.startsWith('/')) ? igrejaAtual.icone : '');
+  if (logoSrc) {
+    const im = document.createElement('img');
+    im.src = logoSrc;
+    im.style.cssText = 'width:58px;height:58px;object-fit:contain;border-radius:10px;';
+    brand.appendChild(im);
+  }
+  const titBox = document.createElement('div');
+  const h1 = document.createElement('h1');
+  h1.style.cssText = 'font-size:20px;color:#071b36;margin:0;text-transform:uppercase;';
+  h1.textContent = igrejaAtual.nome;
+  const sub = document.createElement('p');
+  sub.style.cssText = 'color:#475569;font-weight:bold;font-size:13px;margin:2px 0 0;';
+  sub.textContent = 'AUDITORIA E MEMÓRIA ANUAL — EXERCÍCIO DE ' + d.ano;
+  titBox.appendChild(h1); titBox.appendChild(sub); brand.appendChild(titBox);
+  const dtDiv = document.createElement('div');
+  dtDiv.style.cssText = 'text-align:right;font-size:11px;color:#64748b;';
+  dtDiv.textContent = 'Emitido em: ' + new Date().toLocaleDateString('pt-PT');
+  head.appendChild(brand); head.appendChild(dtDiv); paper.appendChild(head);
+
+  const kpis = document.createElement('div');
+  kpis.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;';
+  [['Membros Ativos', d.ativos.length], ['Batismos (' + d.ano + ')', d.batizados.length], ['Casamentos (' + d.ano + ')', d.casados.length], ['Falecidos (' + d.ano + ')', d.falecidos.length]].forEach(([lbl, val]) => {
+    const c = document.createElement('div');
+    c.style.cssText = 'border:1px solid #cbd5e1;border-radius:8px;padding:12px;text-align:center;background:#f8fafc;';
+    const sp = document.createElement('span'); sp.style.cssText = 'font-size:10px;color:#64748b;font-weight:bold;text-transform:uppercase;display:block;'; sp.textContent = lbl;
+    const st = document.createElement('strong'); st.style.cssText = 'font-size:20px;color:#071b36;'; st.textContent = val;
+    c.appendChild(sp); c.appendChild(st); kpis.appendChild(c);
+  });
+  paper.appendChild(kpis);
+
+  const addSecao = (titulo, lista, campoData, extraFn) => {
+    const box = document.createElement('div');
+    box.style.cssText = 'border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:14px;page-break-inside:avoid;';
+    const h4 = document.createElement('h4');
+    h4.style.cssText = 'margin:0 0 8px;color:#071b36;font-size:13px;text-transform:uppercase;border-bottom:2px solid #d4a017;padding-bottom:4px;';
+    h4.textContent = titulo + ' (' + lista.length + ')';
+    box.appendChild(h4);
+    if (!lista.length) {
+      const p = document.createElement('p'); p.style.cssText = 'color:#64748b;font-size:12px;margin:0;'; p.textContent = 'Nenhum registo no ano de ' + d.ano + '.';
+      box.appendChild(p);
+    } else {
+      const tbl = document.createElement('table'); tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:12px;';
+      lista.forEach((m, i) => {
+        const tr = document.createElement('tr');
+        [String(i + 1).padStart(2, '0'), m.nome, d.fmt(campoData ? m[campoData] : (m.statusData || m.criadoEm)), extraFn ? extraFn(m) : (m.departamento ? m.departamento.nome : '-')].forEach((v, idx) => {
+          const td = document.createElement('td');
+          td.style.cssText = 'padding:6px;border:1px solid #cbd5e1;' + (idx === 1 ? 'font-weight:bold;' : '');
+          td.textContent = v; tr.appendChild(td);
+        });
+        tbl.appendChild(tr);
+      });
+      box.appendChild(tbl);
+    }
+    paper.appendChild(box);
+  };
+
+  addSecao('1. Batismos Celebrados em ' + d.ano, d.batizados, 'dataBatismo');
+  if (d.isCat) {
+    addSecao('2. Primeira Comunhão em ' + d.ano, d.comunhao, 'dataPrimeiraComunhao');
+    addSecao('3. Crisma / Confirmação em ' + d.ano, d.crisma, 'dataCrisma');
+  }
+  addSecao((d.isCat ? '4' : '2') + '. Casamentos Celebrados em ' + d.ano, d.casados, 'dataCasamento');
+  addSecao((d.isCat ? '5' : '3') + '. Membros Transferidos em ' + d.ano, d.transferidos, 'statusData', m => m.statusObservacao || 'Transferência');
+  addSecao((d.isCat ? '6' : '4') + '. Membros Desistentes / Afastados em ' + d.ano, d.desistentes, 'statusData', m => m.statusObservacao || '-');
+  addSecao((d.isCat ? '7' : '5') + '. Memória dos Fiéis Falecidos — Óbito em ' + d.ano, d.falecidos, 'dataObito', m => m.statusObservacao || 'Descanse em paz');
+
+  const diz = d.validadas.filter(o => o.finalidade === 'Dízimo').reduce((s, o) => s + (o.valor || 0), 0);
+  const ofe = d.validadas.filter(o => o.finalidade !== 'Dízimo' && o.finalidade !== 'SAIDA').reduce((s, o) => s + (o.valor || 0), 0);
+  const sai = d.validadas.filter(o => o.finalidade === 'SAIDA').reduce((s, o) => s + (o.valor || 0), 0);
+  const valPat = d.bensAtivos.reduce((s, b) => s + (b.valor || 0), 0);
+
+  const finBox = document.createElement('div');
+  finBox.style.cssText = 'border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin-bottom:18px;page-break-inside:avoid;';
+  const fh4 = document.createElement('h4'); fh4.style.cssText = 'margin:0 0 8px;color:#071b36;font-size:13px;text-transform:uppercase;border-bottom:2px solid #d4a017;padding-bottom:4px;';
+  fh4.textContent = (d.isCat ? '8' : '6') + '. Resumo Financeiro, Patrimonial & Secretaria (' + d.ano + ')';
+  finBox.appendChild(fh4);
+  const fGrid = document.createElement('div'); fGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;';
+  [
+    'Dízimos (' + d.ano + '): ' + diz.toLocaleString('pt-AO') + ' Kz',
+    'Ofertas (' + d.ano + '): ' + ofe.toLocaleString('pt-AO') + ' Kz',
+    'Saídas (' + d.ano + '): ' + sai.toLocaleString('pt-AO') + ' Kz',
+    'Saldo Anual (' + d.ano + '): ' + ((diz + ofe) - sai).toLocaleString('pt-AO') + ' Kz',
+    'Novos Cadastros em ' + d.ano + ': ' + d.novos.length + ' membro(s)',
+    'Documentos / Atas (' + d.ano + '): ' + d.docsAno.length + ' registo(s)',
+    'Bens Adquiridos em ' + d.ano + ': ' + d.bensAno.length + ' bem(ns)',
+    'Património Ativo Global: ' + valPat.toLocaleString('pt-AO') + ' Kz'
+  ].forEach(txt => { const item = document.createElement('div'); item.textContent = '• ' + txt; fGrid.appendChild(item); });
+  finBox.appendChild(fGrid); paper.appendChild(finBox);
+
+  const ass = document.createElement('div'); ass.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:45px;text-align:center;font-size:12px;';
+  const c1 = document.createElement('div'); const l1 = document.createElement('div'); l1.style.cssText = 'border-top:1px solid #334155;padding-top:6px;font-weight:bold;'; l1.textContent = 'Secretaria / Administração';
+  const s1 = document.createElement('span'); s1.textContent = 'Conferência de Dados'; c1.appendChild(l1); c1.appendChild(s1);
+  const c2 = document.createElement('div'); const l2 = document.createElement('div'); l2.style.cssText = 'border-top:1px solid #334155;padding-top:6px;font-weight:bold;'; l2.textContent = d.nomeLider || '_____________________________';
+  const s2 = document.createElement('span'); s2.textContent = d.cargoLider; c2.appendChild(l2); c2.appendChild(s2);
+  ass.appendChild(c1); ass.appendChild(c2); paper.appendChild(ass);
+
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-primary no-print';
+  btn.style.cssText = 'margin-top:24px;width:100%;';
+  btn.textContent = '🖨️ Imprimir / Guardar Memória Anual em PDF';
+  btn.onclick = () => window.print();
+  paper.appendChild(btn);
+
+  content.appendChild(paper);
+}
 
 // --- RELATÓRIOS ---
 async function gerarRelatorioMembros() {
