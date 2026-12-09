@@ -1338,7 +1338,9 @@ async function gerarRelatorioAuditoriaAnual() {
     const docs = await rDocs.json().catch(() => []);
     const pastores = await rPast.json().catch(() => []);
 
-    const isCat = Boolean(igrejaAtual.isCatolica) || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igrejaAtual.nome || '');
+    const nomeIgStr = String(igrejaAtual.nome || '');
+    const isCat = (igrejaAtual.isCatolica === true || igrejaAtual.isCatolica === 'true') ||
+    (/par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(nomeIgStr) && !/assembleia|adp|pentecostal|evang[eé]lica|minist[eé]rio|baptista|batista|metodista/i.test(nomeIgStr));
     const cargoLider = isCat ? 'O Pároco' : 'O Pastor Presidente';
     let nomeLider = '';
     if (Array.isArray(pastores) && pastores.length > 0) {
