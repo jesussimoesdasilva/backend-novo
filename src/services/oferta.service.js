@@ -10,15 +10,24 @@ async function listOfertas(igrejaId) {
 }
 
 async function createOferta(igrejaId, data) {
-  // Gera um código. Se for SAIDA, começa por SAI-, senão OF-
   const prefixo = data.finalidade === 'SAIDA' ? 'SAI-' : 'OF-';
   const codigo = prefixo + Math.floor(100000 + Math.random() * 900000);
-  
   const membroId = data.membroId ? Number(data.membroId) : null;
 
-  // Se for uma saída de dinheiro, já nasce como VALIDADO.
-  // Se for oferta/dízimo normal, nasce como PENDENTE.
-  const status = data.finalidade === 'SAIDA' ? 'VALIDADO' : 'PENDENTE';
+  let status = 'PENDENTE';
+  let validadoEm = null;
+
+  if (data.finalidade === 'SAIDA') {
+    status = 'VALIDADO';
+    validadoEm = new Date();
+  } else if (data.presencial) {
+    if (data.finalidade === 'Dízimo') {
+      status = 'AGUARDANDO_PASTOR';
+    } else {
+      status = 'VALIDADO';
+      validadoEm = new Date();
+    }
+  }
 
   return await prisma.oferta.create({
     data: {
@@ -30,9 +39,10 @@ async function createOferta(igrejaId, data) {
       telefone: data.telefone || null,
       finalidade: data.finalidade,
       valor: Number(data.valor),
-      metodo: data.metodo || 'N/A',
+      metodo: data.metodo || 'Numerário (Presencial)',
       referencia: data.referencia || null,
       status: status,
+      validadoEm: validadoEm,
       comprovativoUrl: data.comprovativoUrl || null
     },
   });
@@ -95,6 +105,7 @@ async function getEstatisticas(igrejaId) {
   });
 
   let totalDizimos = 0;
+  let totalCongrua = 0;
   let totalOfertas = 0;
   let totalSaidas = 0;
   let totalPendente = 0;
@@ -103,6 +114,9 @@ async function getEstatisticas(igrejaId) {
     if (o.status === "VALIDADO") {
       if (o.finalidade === "Dízimo") {
         totalDizimos += o.valor;
+      } else if (o.finalidade === "Côngrua Paroquial") {
+        totalCongrua += o.valor;
+        totalOfertas += o.valor;
       } else if (o.finalidade === "SAIDA") {
         totalSaidas += o.valor;
       } else {
@@ -115,7 +129,7 @@ async function getEstatisticas(igrejaId) {
 
   const saldoReal = (totalDizimos + totalOfertas) - totalSaidas;
 
-  return { totalDizimos, totalOfertas, totalSaidas, totalPendente, saldoReal };
+  return { totalDizimos, totalCongrua, totalOfertas, totalSaidas, totalPendente, saldoReal };
 }
 
 async function getRelatorioDizimistas(igrejaId, mes, ano) {

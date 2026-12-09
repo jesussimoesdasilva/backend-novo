@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tesouraria & Finanças — Gestão Eclesiástica</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#071b36">
+<link rel="icon" href="/icon-app.svg" type="image/svg+xml">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+</script>
+<style>
+:root{--bg:#030712;--panel:#0f172a;--card:rgba(15,23,42,.88);--gold:#facc15;--gold2:#ca8a04;--emerald:#10b981;--cyan:#38bdf8;--rose:#f43f5e;--text:#f8fafc;--muted:#94a3b8;--line:rgba(148,163,184,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(circle at top right,#0c284e 0%,#030712 58%);color:var(--text);min-height:100vh}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-box{width:100%;max-width:420px;background:linear-gradient(160deg,rgba(15,23,42,.96),rgba(7,27,54,.94));border:1px solid rgba(250,204,21,.35);border-radius:24px;padding:38px 32px;box-shadow:0 25px 60px rgba(0,0,0,.65)}
+.badge-ico{width:72px;height:72px;margin:0 auto 16px;border-radius:20px;background:linear-gradient(135deg,#fde047,#ca8a04);color:#071b36;display:grid;place-items:center;font-size:34px;box-shadow:0 10px 25px rgba(234,179,8,.35)}
+.login-box h2{text-align:center;color:var(--gold);font-size:22px;font-weight:900}
+.login-box p{text-align:center;color:var(--muted);font-size:13px;margin:6px 0 26px}
+.fg{margin-bottom:15px}
+.fg label{display:block;font-size:12.5px;font-weight:700;color:#cbd5e1;margin-bottom:6px}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(2,6,23,.8);color:var(--text);font-size:14px;font-family:inherit;color-scheme:dark;transition:.2s}
+input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(250,204,21,.15)}
+.btn{padding:12px 18px;border-radius:12px;border:none;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;transition:.2s}
+.btn-gold{background:linear-gradient(135deg,#fde047,#eab308);color:#071b36;box-shadow:0 6px 20px rgba(234,179,8,.25)}
+.btn-gold:hover{transform:translateY(-1px)}
+.btn-ghost{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--gold);padding:9px 14px;font-size:12.5px}
+.app{display:none;min-height:100vh}
+.app.show{display:flex}
+.aside{width:270px;background:rgba(7,15,32,.95);border-right:1px solid var(--line);padding:26px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.aside-top{padding:0 10px 20px;border-bottom:1px solid var(--line);margin-bottom:18px;display:flex;align-items:center;gap:12px}
+.aside-logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#fde047,#ca8a04);color:#071b36;display:grid;place-items:center;font-size:22px;font-weight:900;overflow:hidden;flex-shrink:0}
+.aside-logo img{width:100%;height:100%;object-fit:cover}
+.aside h1{font-size:15px;color:var(--gold);font-weight:900;line-height:1.25}
+.aside small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-bottom:6px;border-radius:12px;border:1px solid transparent;background:none;color:var(--muted);font-size:13.5px;font-weight:700;cursor:pointer;text-align:left}
+.nav:hover{background:rgba(255,255,255,.04);color:#fff}
+.nav.active{background:linear-gradient(90deg,rgba(250,204,21,.16),rgba(250,204,21,.03));border-color:rgba(250,204,21,.35);color:var(--gold)}
+.sair{margin-top:auto;padding:11px;border-radius:12px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fda4af;font-weight:700;cursor:pointer}
+.content{flex:1;padding:28px 36px;min-width:0}
+.header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:24px}
+.kpi-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;overflow:hidden}
+.kpi-card span{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:800;display:block}
+.kpi-card strong{font-size:21px;font-weight:900;margin-top:6px;display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:20px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.card h3{color:var(--gold);font-size:17px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tab{display:none}.tab.active{display:block}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.pill{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800}
+.toasts{position:fixed;top:18px;right:18px;z-index:999}
+.toast{background:#1e293b;border-left:4px solid var(--emerald);padding:13px 18px;border-radius:10px;margin-bottom:8px;font-size:13.5px;box-shadow:0 10px 25px rgba(0,0,0,.5)}
+.toast.error{border-left-color:var(--rose)}
+@media(max-width:900px){.app{flex-direction:column}.aside{width:100%;height:auto;position:relative}.content{padding:18px}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="login-wrap" id="loginScreen">
+  <div class="login-box">
+    <div class="badge-ico">💰</div>
+    <h2 id="loginNome">A carregar...</h2>
+    <p>Tesouraria & Gestão Financeira Eclesiástica</p>
+    <form onsubmit="fazerLoginFin(event)">
+      <div class="fg"><label>Email do Tesoureiro / Financeiro</label><input type="email" id="loginEmail" required></div>
+      <div class="fg"><label>Senha de Acesso</label><input type="password" id="loginSenha" required></div>
+      <button type="submit" class="btn btn-gold" style="width:100%;margin-top:6px;">🔐 Entrar na Tesouraria</button>
+      <div id="loginError" style="color:#fda4af;margin-top:12px;font-size:13px;text-align:center;display:none;"></div>
+    </form>
+  </div>
+</div>
+<div class="app" id="painel">
+  <aside class="aside">
+    <div class="aside-top">
+      <div class="aside-logo" id="asideLogo">💰</div>
+      <div>
+        <h1 id="brandNome">Igreja</h1>
+        <small id="brandUser">Tesouraria / Financeiro</small>
+      </div>
+    </div>
+    <button class="nav active" onclick="mudarSecaoFin('caixa',this)">💵 Caixa Presencial</button>
+    <button class="nav" onclick="mudarSecaoFin('mapa',this)">📋 Dizimistas & Côngrua</button>
+    <button class="nav" onclick="mudarSecaoFin('fecho',this)">🖨️ Fecho de Caixa (PDF)</button>
+    <button class="sair" onclick="logoutFin()">🚪 Terminar Sessão</button>
+  </aside>
+
+  <main class="content">
+    <div class="header">
+      <div>
+        <h2 id="pageTitle" style="font-size:25px;font-weight:900;">Caixa Presencial</h2>
+        <p id="pageSub" style="color:var(--muted);font-size:13px;margin-top:2px;">Registo de valores físicos recolhidos na Missa / Culto</p>
+      </div>
+      <div id="barraStatusRedeFin" style="padding:7px 14px;border-radius:20px;font-size:12px;font-weight:800;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);">
+        🟢 Online — Sincronizado
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi-card" style="border-top:3px solid var(--emerald);"><span>Dízimos Validados</span><strong id="kpiDizimos" style="color:var(--emerald);">0 Kz</strong></div>
+      <div class="kpi-card" id="boxKpiCongrua" style="display:none;border-top:3px solid var(--cyan);"><span>Côngrua Paroquial</span><strong id="kpiCongrua" style="color:var(--cyan);">0 Kz</strong></div>
+      <div class="kpi-card" style="border-top:3px solid var(--gold);"><span>Ofertas / Coletas</span><strong id="kpiOfertas" style="color:var(--gold);">0 Kz</strong></div>
+      <div class="kpi-card" style="border-top:3px solid var(--rose);"><span>Saídas (Pároco/Pastor)</span><strong id="kpiSaidas" style="color:var(--rose);">0 Kz</strong></div>
+      <div class="kpi-card" style="border-top:3px solid #fff;background:linear-gradient(145deg,#0f172a,#1e293b);"><span>Saldo Real em Caixa</span><strong id="kpiSaldo" style="color:#fff;">0 Kz</strong></div>
+    </div>
+
+    <div id="sec-caixa" class="tab active">
+      <div class="card">
+        <h3>➕ Registar Entrada Física (Numerário / Envelope)</h3>
+        <div class="g2">
+          <div class="fg"><label>Finalidade da Entrada *</label><select id="finFinalidade" onchange="aoMudarFinalidadeFin()"></select></div>
+          <div class="fg"><label>Valor Recebido (Kz) *</label><input type="number" id="finValor" min="1" placeholder="Ex: 25000"></div>
+          <div class="fg"><label>Atribuir ao Membro (Obrigatório para Dízimo / Côngrua)</label><select id="finMembroId"><option value="">-- Coleta Geral / Anónimo --</option></select></div>
+          <div class="fg"><label>Celebração / Observação</label><input type="text" id="finObs" placeholder="Ex: Missa das 08h / Culto de Domingo"></div>
+        </div>
+        <button class="btn btn-gold" style="width:100%;margin-top:4px;" onclick="registarEntradaPresencial()">💾 Registar Entrada no Caixa</button>
+      </div>
+
+      <div class="card">
+        <h3>📊 Últimos Movimentos Registados</h3>
+        <div id="listaEntradasFin">A carregar...</div>
+      </div>
+    </div>
+
+    <div id="sec-mapa" class="tab">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h3 style="margin:0;">📋 Mapa Nominal de Contribuições</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="filtroMapaTipo" onchange="renderizarMapaNominal()" style="width:auto;">
+              <option value="TODOS">Dízimos & Côngrua</option>
+              <option value="Dízimo">Apenas Dízimos</option>
+              <option value="Côngrua Paroquial" id="optFiltroCongrua">Apenas Côngrua Paroquial</option>
+            </select>
+            <select id="filtroMapaAno" onchange="renderizarMapaNominal()" style="width:auto;">
+              <option value="2026" selected>2026</option>
+              <option value="2025">2025</option>
+            </select>
+            <input type="search" id="buscaMapaNome" placeholder="🔍 Pesquisar fiel..." oninput="renderizarMapaNominal()" style="width:200px;">
+          </div>
+        </div>
+        <div id="tabelaMapaNominal">A carregar...</div>
+      </div>
+    </div>
+
+    <div id="sec-fecho" class="tab">
+      <div class="card">
+        <h3>🖨️ Fecho de Caixa Oficial (Balancete PDF A4)</h3>
+        <div class="g2">
+          <div class="fg">
+            <label>Período / Mês</label>
+            <select id="fechoMes">
+              <option value="">Ano Inteiro (Anual)</option>
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+              <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+              <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Ano de Exercício</label>
+            <select id="fechoAno"><option value="2026" selected>2026</option><option value="2025">2025</option></select>
+          </div>
+        </div>
+        <button class="btn btn-gold" style="width:100%;" onclick="gerarBalanceteFin()">📄 Gerar Pré-visualização do Balancete</button>
+      </div>
+      <div id="areaBalanceteFin" style="display:none;"></div>
+    </div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script>
+const API = '/api';
+const FIN_CACHE_KEY = 'fin_offline_cache_v1';
+const FIN_QUEUE_KEY = 'fin_offline_queue_v1';
+const _fetchOrig = window.fetch.bind(window);
+
+function lerCacheFin() { try { return JSON.parse(localStorage.getItem(FIN_CACHE_KEY) || '{}'); } catch (e) { return {}; } }
+function guardarCacheFin(u, d) { try { const c = lerCacheFin(); c[u] = d; localStorage.setItem(FIN_CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+function lerFilaFin() { try { return JSON.parse(localStorage.getItem(FIN_QUEUE_KEY) || '[]'); } catch (e) { return []; } }
+function guardarFilaFin(f) { localStorage.setItem(FIN_QUEUE_KEY, JSON.stringify(f)); atualizarRedeFin(); }
+
+function atualizarRedeFin() {
+  const b = document.getElementById('barraStatusRedeFin');
+  if (!b) return;
+  const p = lerFilaFin().length;
+  if (!navigator.onLine) {
+    b.style.background = 'rgba(234,179,8,0.18)'; b.style.color = '#facc15';
+    b.textContent = p > 0 ? '🟡 Offline — ' + p + ' registo(s) na fila' : '🟡 Modo Offline';
+  } else if (p > 0) {
+    b.style.background = 'rgba(56,189,248,0.18)'; b.style.color = '#38bdf8';
+    b.textContent = '🔄 A sincronizar ' + p + ' registo(s)...';
+  } else {
+    b.style.background = 'rgba(16,185,129,0.15)'; b.style.color = '#34d399';
+    b.textContent = '🟢 Online — Sincronizado';
+  }
+}
+
+async function sincronizarFilaFin() {
+  if (!navigator.onLine) return;
+  const fila = lerFilaFin();
+  if (!fila.length) { atualizarRedeFin(); return; }
+  const rest = [];
+  for (const it of fila) {
+    try {
+      const r = await _fetchOrig(it.url, { method: it.method, headers: it.headers, body: it.body });
+      if (!r.ok && r.status >= 500) rest.push(it);
+    } catch (e) { rest.push(it); }
+  }
+  guardarFilaFin(rest);
+  if (!rest.length && typeof toast === 'function') toast('✅ Registos offline sincronizados!');
+}
+
+window.fetch = async function(input, init) {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  const method = ((init && init.method) || 'GET').toUpperCase();
+  if (!url.startsWith('/api') || url.includes('/login')) return _fetchOrig(input, init);
+  if (method === 'GET') {
+    try {
+      const r = await _fetchOrig(input, init);
+      if (r.ok) { const cl = r.clone(); cl.json().then(d => guardarCacheFin(url, d)).catch(() => {}); }
+      return r;
+    } catch (e) {
+      const c = lerCacheFin();
+      return new Response(JSON.stringify(c[url] !== undefined ? c[url] : []), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+  } else {
+    if (!navigator.onLine) {
+      const f = lerFilaFin();
+      f.push({ url, method, headers: (init && init.headers) || { 'Content-Type': 'application/json' }, body: (init && init.body) || null });
+      guardarFilaFin(f);
+      toast('🟡 Guardado offline! Será enviado automaticamente.');
+      return new Response(JSON.stringify({ ok: true, offlineQueued: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    try { return await _fetchOrig(input, init); } catch (e) {
+      const f = lerFilaFin();
+      f.push({ url, method, headers: (init && init.headers) || { 'Content-Type': 'application/json' }, body: (init && init.body) || null });
+      guardarFilaFin(f);
+      toast('🟡 Sem ligação. Guardado na fila!');
+      return new Response(JSON.stringify({ ok: true, offlineQueued: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+  }
+};
+window.addEventListener('online', () => { atualizarRedeFin(); sincronizarFilaFin(); });
+window.addEventListener('offline', atualizarRedeFin);
+
+const pathParts = window.location.pathname.split('/');
+const slug = pathParts[pathParts.length - 2];
+let userFin = null;
+let igrejaInfo = { nome: 'Igreja', logoUrl: '', isCatolica: false };
+let membrosFin = [];
+let ofertasFin = [];
+let liderNomeFin = '';
+
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function isIgrejaCatolica() {
+  const nm = String(igrejaInfo.nome || '');
+  const isEv = /assembleia|adp|pentecostal|evang[eé]lica|minist[eé]rio|baptista|batista|metodista/i.test(nm);
+  return !isEv && ((igrejaInfo.isCatolica === true || igrejaInfo.isCatolica === 'true') || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(nm));
+}
+
+async function initFin() {
+  try {
+    const r = await fetch(API + '/igrejas');
+    const lista = await r.json();
+    const ig = Array.isArray(lista) ? lista.find(i => i.slug === slug) : null;
+    if (!ig) return document.getElementById('loginNome').textContent = 'Igreja não encontrada';
+    igrejaInfo = ig;
+    document.getElementById('loginNome').textContent = ig.nome;
+    const saved = localStorage.getItem('financeiro_' + slug);
+    if (saved) { userFin = JSON.parse(saved); abrirPainelFin(); }
+  } catch (e) {}
+}
+
+async function fazerLoginFin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const senha = document.getElementById('loginSenha').value;
+  const err = document.getElementById('loginError');
+  err.style.display = 'none';
+  const chaveOff = 'fin_auth_offline_' + slug;
+
+  const entrarOff = () => {
+    const s = JSON.parse(localStorage.getItem(chaveOff) || 'null');
+    if (s && s.email === email && s.hash === btoa(unescape(encodeURIComponent(senha)))) {
+      userFin = s.membro;
+      localStorage.setItem('financeiro_' + slug, JSON.stringify(s.membro));
+      abrirPainelFin();
+      return true;
+    }
+    return false;
+  };
+
+  if (!navigator.onLine) {
+    if (entrarOff()) return;
+    err.textContent = '❌ Sem internet. Use o email e senha do último acesso online.';
+    err.style.display = 'block';
+    return;
+  }
+
+  try {
+    const r = await _fetchOrig(API + '/membros/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, senha, igrejaSlug: slug })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message || 'Erro no login');
+    const cargo = String(d.membro.cargo || '').toLowerCase();
+    const role = String(d.membro.role || '').toLowerCase();
+    if (!['financeiro', 'tesoureiro', 'admin'].includes(role) && !/tesoureir|financeir|econ[oó]mic/i.test(cargo)) {
+      throw new Error('Acesso restrito. Apenas Tesoureiro / Financeiro pode entrar.');
+    }
+    userFin = d.membro;
+    localStorage.setItem('financeiro_' + slug, JSON.stringify(d.membro));
+    localStorage.setItem(chaveOff, JSON.stringify({ email, hash: btoa(unescape(encodeURIComponent(senha))), membro: d.membro }));
+    abrirPainelFin();
+  } catch (e) {
+    if (entrarOff()) return;
+    err.textContent = '❌ ' + e.message;
+    err.style.display = 'block';
+  }
+}
+
+function logoutFin() {
+  localStorage.removeItem('financeiro_' + slug);
+  userFin = null;
+  document.getElementById('painel').classList.remove('show');
+  document.getElementById('loginScreen').style.display = 'grid';
+}
+
+function mudarSecaoFin(nome, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + nome).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const titulos = {
+    caixa: ['Caixa Presencial', 'Registo de valores físicos recolhidos na Missa / Culto'],
+    mapa: ['Dizimistas & Côngrua', 'Mapa nominal transparente por mês e ano'],
+    fecho: ['Fecho de Caixa Oficial', 'Emissão de balancete mensal ou anual em PDF A4']
+  };
+  document.getElementById('pageTitle').textContent = titulos[nome][0];
+  document.getElementById('pageSub').textContent = titulos[nome][1];
+  if (nome === 'mapa') renderizarMapaNominal();
+}
+
+async function abrirPainelFin() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('painel').classList.add('show');
+  document.getElementById('brandNome').textContent = igrejaInfo.nome;
+  document.getElementById('brandUser').textContent = userFin.nome + ' • Tesouraria';
+  if (igrejaInfo.logoUrl) {
+    document.getElementById('asideLogo').innerHTML = '<img src="' + igrejaInfo.logoUrl + '">';
+  }
+
+  const isCat = isIgrejaCatolica();
+  document.getElementById('boxKpiCongrua').style.display = isCat ? 'block' : 'none';
+  if (!isCat && document.getElementById('optFiltroCongrua')) {
+    document.getElementById('optFiltroCongrua').style.display = 'none';
+  }
+
+  const selFin = document.getElementById('finFinalidade');
+  selFin.innerHTML = isCat
+    ? '<option value="Oferta">Oferta de Missa / Coleta</option>' +
+      '<option value="Dízimo">Dízimo Presencial (Vai p/ Visto do Pároco)</option>' +
+      '<option value="Côngrua Paroquial">Côngrua Paroquial (Por Membro)</option>' +
+      '<option value="Intenções de Missa">Intenções de Missa</option>' +
+      '<option value="Doação / Campanha">Doação / Campanha Paroquial</option>'
+    : '<option value="Oferta">Oferta de Culto / Coleta</option>' +
+      '<option value="Dízimo">Dízimo Presencial (Vai p/ Visto do Pastor)</option>' +
+      '<option value="Primícias">Primícias</option>' +
+      '<option value="Missões">Missões</option>' +
+      '<option value="Doação / Projeto">Doação / Projeto da Igreja</option>';
+
+  atualizarRedeFin();
+  await carregarDadosFin();
+}
+
+async function carregarDadosFin() {
+  const igId = userFin.igrejaId;
+  try {
+    const [rStats, rOfer, rMem, rPast] = await Promise.all([
+      fetch(API + '/ofertas/estatisticas/' + igId),
+      fetch(API + '/ofertas/igreja/' + igId),
+      fetch(API + '/membros/igreja/' + igId),
+      fetch(API + '/pastores/igreja/' + igId)
+    ]);
+    const st = await rStats.json().catch(() => ({}));
+    ofertasFin = await rOfer.json().catch(() => []);
+    membrosFin = await rMem.json().catch(() => []);
+    const pastores = await rPast.json().catch(() => []);
+
+    if (Array.isArray(pastores) && pastores.length > 0) {
+      const pres = pastores.find(p => /presidente|pároco|paroco|titular/i.test(p.cargo || '')) || pastores[0];
+      liderNomeFin = pres.nome || '';
+    }
+
+    document.getElementById('kpiDizimos').textContent = Number(st.totalDizimos || 0).toLocaleString('pt-AO') + ' Kz';
+    document.getElementById('kpiCongrua').textContent = Number(st.totalCongrua || 0).toLocaleString('pt-AO') + ' Kz';
+    document.getElementById('kpiOfertas').textContent = Number(st.totalOfertas || 0).toLocaleString('pt-AO') + ' Kz';
+    document.getElementById('kpiSaidas').textContent = Number(st.totalSaidas || 0).toLocaleString('pt-AO') + ' Kz';
+    document.getElementById('kpiSaldo').textContent = Number(st.saldoReal || 0).toLocaleString('pt-AO') + ' Kz';
+
+    const ativos = (Array.isArray(membrosFin) ? membrosFin : []).filter(m =>
+      !m.dataObito && !['TRANSFERIDO', 'DESISTENTE', 'OBITO'].includes((m.status || '').toUpperCase())
+    );
+    document.getElementById('finMembroId').innerHTML =
+      '<option value="">-- Coleta Geral / Anónimo --</option>' +
+      ativos.map(m => '<option value="' + m.id + '">' + m.nome + '</option>').join('');
+
+    renderizarEntradasFin();
+  } catch (e) { toast('Erro ao carregar dados financeiros', 'error'); }
+}
+
+function aoMudarFinalidadeFin() {
+  const fin = document.getElementById('finFinalidade').value;
+  if ((fin === 'Dízimo' || fin === 'Côngrua Paroquial') && !document.getElementById('finMembroId').value) {
+    document.getElementById('finMembroId').focus();
+  }
+}
+
+async function registarEntradaPresencial() {
+  const finalidade = document.getElementById('finFinalidade').value;
+  const valor = Number(document.getElementById('finValor').value);
+  const membroId = document.getElementById('finMembroId').value;
+  const obs = document.getElementById('finObs').value.trim();
+
+  if (!valor || valor <= 0) return toast('Indique um valor válido em Kwanzas', 'error');
+  if ((finalidade === 'Dízimo' || finalidade === 'Côngrua Paroquial') && !membroId) {
+    return toast('Selecione o membro para registar ' + finalidade + '!', 'error');
+  }
+
+  const membroEnc = membrosFin.find(m => String(m.id) === String(membroId));
+  const payload = {
+    finalidade,
+    valor,
+    membroId: membroId || null,
+    nomeDoador: membroEnc ? membroEnc.nome : (obs || 'Coleta Presencial'),
+    metodo: 'Numerário (Caixa Presencial)',
+    referencia: obs || null,
+    presencial: true
+  };
+
+  try {
+    const r = await fetch(API + '/ofertas/igreja/' + userFin.igrejaId, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) throw new Error('Erro ao registar entrada');
+    toast(finalidade === 'Dízimo'
+      ? '✅ Dízimo registado! Enviado para visto final do Pároco/Pastor.'
+      : '✅ Entrada registada e validada no caixa!');
+    document.getElementById('finValor').value = '';
+    document.getElementById('finObs').value = '';
+    document.getElementById('finMembroId').value = '';
+    await carregarDadosFin();
+  } catch (e) { toast(e.message, 'error'); }
+}
+function renderizarEntradasFin() {
+  const div = document.getElementById('listaEntradasFin');
+  const entradas = (Array.isArray(ofertasFin) ? ofertasFin : []).filter(o => o.finalidade !== 'SAIDA').slice(0, 25);
+  if (!entradas.length) { div.innerHTML = '<p style="color:var(--muted);">Nenhum movimento registado.</p>'; return; }
+
+  const rows = entradas.map(o => {
+    const stBadge = o.status === 'VALIDADO'
+      ? '<span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7;">Validado</span>'
+      : (o.status === 'AGUARDANDO_PASTOR'
+        ? '<span class="pill" style="background:rgba(250,204,21,.2);color:#fde047;">Aguardando Pastor</span>'
+        : '<span class="pill" style="background:rgba(148,163,184,.2);color:#cbd5e1;">' + o.status + '</span>');
+    const fiel = o.membro ? o.membro.nome : (o.nomeDoador || 'Coleta Geral');
+    return '<tr><td>' + new Date(o.criadoEm).toLocaleDateString('pt-PT') + '</td><td><strong>' + o.finalidade + '</strong></td><td>' + fiel + '</td><td><strong>' + Number(o.valor || 0).toLocaleString('pt-AO') + ' Kz</strong></td><td>' + stBadge + '</td></tr>';
+  }).join('');
+
+  div.innerHTML = '<table><thead><tr><th>Data</th><th>Finalidade</th><th>Fiel / Origem</th><th>Valor</th><th>Estado</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function renderizarMapaNominal() {
+  const div = document.getElementById('tabelaMapaNominal');
+  const tipo = document.getElementById('filtroMapaTipo').value;
+  const ano = document.getElementById('filtroMapaAno').value;
+  const q = String(document.getElementById('buscaMapaNome').value || '').toLowerCase().trim();
+
+  const lista = (Array.isArray(ofertasFin) ? ofertasFin : []).filter(o => {
+    if (o.status !== 'VALIDADO') return false;
+    if (String(new Date(o.criadoEm).getFullYear()) !== String(ano)) return false;
+    if (tipo === 'TODOS') {
+      if (o.finalidade !== 'Dízimo' && o.finalidade !== 'Côngrua Paroquial') return false;
+    } else if (o.finalidade !== tipo) return false;
+    const nm = (o.membro ? o.membro.nome : (o.nomeDoador || '')).toLowerCase();
+    return !q || nm.includes(q);
+  });
+
+  if (!lista.length) { div.innerHTML = '<p style="color:var(--muted);">Nenhum registo validado neste filtro.</p>'; return; }
+  const total = lista.reduce((s, o) => s + Number(o.valor || 0), 0);
+  const rows = lista.map((o, idx) =>
+    '<tr><td>' + String(idx + 1).padStart(2, '0') + '</td><td><strong>' + (o.membro ? o.membro.nome : (o.nomeDoador || '-')) + '</strong></td><td>' + o.finalidade + '</td><td>' + new Date(o.criadoEm).toLocaleDateString('pt-PT') + '</td><td><strong>' + Number(o.valor || 0).toLocaleString('pt-AO') + ' Kz</strong></td></tr>'
+  ).join('');
+
+  div.innerHTML = '<div style="margin-bottom:10px;color:var(--gold);font-weight:800;">Total Acumulado (' + ano + '): ' + total.toLocaleString('pt-AO') + ' Kz</div>' +
+    '<table><thead><tr><th>Nº</th><th>Nome do Fiel</th><th>Contribuição</th><th>Data</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function gerarBalanceteFin() {
+  const mes = document.getElementById('fechoMes').value;
+  const ano = document.getElementById('fechoAno').value;
+  const isCat = isIgrejaCatolica();
+  const cargoLider = isCat ? 'O Pároco' : 'O Pastor Presidente';
+  const mesesNomes = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const periodoTxt = mes ? (mesesNomes[Number(mes)] + ' de ' + ano) : ('Exercício Anual de ' + ano);
+
+  const validadas = (Array.isArray(ofertasFin) ? ofertasFin : []).filter(o => {
+    if (o.status !== 'VALIDADO') return false;
+    const dt = new Date(o.validadoEm || o.criadoEm);
+    if (String(dt.getFullYear()) !== String(ano)) return false;
+    if (mes && String(dt.getMonth() + 1) !== String(mes)) return false;
+    return true;
+  });
+
+  const diz = validadas.filter(o => o.finalidade === 'Dízimo').reduce((s, o) => s + Number(o.valor || 0), 0);
+  const cong = validadas.filter(o => o.finalidade === 'Côngrua Paroquial').reduce((s, o) => s + Number(o.valor || 0), 0);
+  const ofe = validadas.filter(o => !['Dízimo', 'Côngrua Paroquial', 'SAIDA'].includes(o.finalidade)).reduce((s, o) => s + Number(o.valor || 0), 0);
+  const sai = validadas.filter(o => o.finalidade === 'SAIDA').reduce((s, o) => s + Number(o.valor || 0), 0);
+  const totEnt = diz + cong + ofe;
+  const saldo = totEnt - sai;
+
+  const area = document.getElementById('areaBalanceteFin');
+  area.style.display = 'block';
+  area.innerHTML = '';
+
+  const paper = document.createElement('div');
+  paper.style.cssText = 'background:#ffffff;color:#0f172a;padding:34px;border-radius:12px;margin-top:16px;';
+
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #071b36;padding-bottom:12px;margin-bottom:18px;';
+  const brand = document.createElement('div');
+  brand.style.cssText = 'display:flex;align-items:center;gap:12px;';
+  if (igrejaInfo.logoUrl) {
+    const im = document.createElement('img');
+    im.src = igrejaInfo.logoUrl;
+    im.style.cssText = 'width:54px;height:54px;object-fit:contain;border-radius:8px;';
+    brand.appendChild(im);
+  }
+  const titBox = document.createElement('div');
+  const h2 = document.createElement('strong');
+  h2.style.cssText = 'font-size:18px;color:#071b36;display:block;';
+  h2.textContent = igrejaInfo.nome;
+  const sub = document.createElement('span');
+  sub.style.cssText = 'font-size:13px;color:#475569;font-weight:bold;';
+  sub.textContent = 'BALANCETE DE FECHO DE CAIXA — ' + periodoTxt.toUpperCase();
+  titBox.appendChild(h2); titBox.appendChild(sub); brand.appendChild(titBox);
+  const dtEl = document.createElement('div');
+  dtEl.style.cssText = 'font-size:11px;color:#64748b;';
+  dtEl.textContent = 'Emitido em: ' + new Date().toLocaleDateString('pt-PT');
+  head.appendChild(brand); head.appendChild(dtEl); paper.appendChild(head);
+
+  const tbl = document.createElement('table');
+  tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px;color:#0f172a;';
+  const linhas = [
+    ['Dízimos Validados', diz.toLocaleString('pt-AO') + ' Kz', false],
+    ...(isCat ? [['Côngrua Paroquial', cong.toLocaleString('pt-AO') + ' Kz', false]] : []),
+    ['Ofertas / Coletas / Doações', ofe.toLocaleString('pt-AO') + ' Kz', false],
+    ['TOTAL DE ENTRADAS', totEnt.toLocaleString('pt-AO') + ' Kz', true],
+    ['TOTAL DE SAÍDAS / DESPESAS (Autorizadas pelo Líder)', '- ' + sai.toLocaleString('pt-AO') + ' Kz', true],
+    ['SALDO FINAL DO PERÍODO', saldo.toLocaleString('pt-AO') + ' Kz', true]
+  ];
+  linhas.forEach(([rub, val, bold]) => {
+    const tr = document.createElement('tr');
+    if (bold) tr.style.background = '#f1f5f9';
+    const td1 = document.createElement('td'); td1.style.cssText = 'border:1px solid #cbd5e1;padding:10px;' + (bold ? 'font-weight:bold;' : ''); td1.textContent = rub;
+    const td2 = document.createElement('td'); td2.style.cssText = 'border:1px solid #cbd5e1;padding:10px;text-align:right;' + (bold ? 'font-weight:bold;color:#071b36;' : ''); td2.textContent = val;
+    tr.appendChild(td1); tr.appendChild(td2); tbl.appendChild(tr);
+  });
+  paper.appendChild(tbl);
+
+  const ass = document.createElement('div');
+  ass.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:45px;margin-top:50px;text-align:center;font-size:12px;';
+  const c1 = document.createElement('div'); const l1 = document.createElement('div'); l1.style.cssText = 'border-top:1px solid #334155;padding-top:6px;font-weight:bold;'; l1.textContent = userFin.nome;
+  const s1 = document.createElement('span'); s1.textContent = 'Tesoureiro(a) / Financeiro'; c1.appendChild(l1); c1.appendChild(s1);
+  const c2 = document.createElement('div'); const l2 = document.createElement('div'); l2.style.cssText = 'border-top:1px solid #334155;padding-top:6px;font-weight:bold;'; l2.textContent = liderNomeFin || '_____________________________';
+  const s2 = document.createElement('span'); s2.textContent = cargoLider; c2.appendChild(l2); c2.appendChild(s2);
+  ass.appendChild(c1); ass.appendChild(c2); paper.appendChild(ass);
+
+  const btnPrint = document.createElement('button');
+  btnPrint.className = 'btn btn-gold';
+  btnPrint.style.cssText = 'margin-top:24px;width:100%;';
+  btnPrint.textContent = '🖨️ Imprimir / Guardar Balancete em PDF';
+  btnPrint.onclick = () => {
+    const win = window.open('', '_blank');
+    const d = win.document;
+    d.open();
+    d.write('<!DOCTYPE html><html lang="pt-AO"><head><meta charset="UTF-8"><title>Balancete</title><style>@page{size:A4;margin:15mm}body{font-family:Arial,sans-serif;margin:0}button{display:none!important}</style></head><body>');
+    d.write(paper.outerHTML);
+    d.write('</body></html>');
+    d.close();
+    setTimeout(() => win.print(), 400);
+  };
+  paper.appendChild(btnPrint);
+  area.appendChild(paper);
+}
+
+initFin();
+</script>
+</body>
+</html>

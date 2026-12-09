@@ -52,6 +52,10 @@ app.get('/igreja/:slug/patrimonio', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'painel-patrimonio.html'));
 });
 
+app.get('/igreja/:slug/financeiro', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'painel-financeiro.html'));
+});
+
 app.get('/verificar-membro/:id', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'verificar-membro.html'));
 });
