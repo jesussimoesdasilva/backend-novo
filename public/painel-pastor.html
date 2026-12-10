@@ -592,6 +592,30 @@ function mostrarPainel() {
   document.getElementById('pConselho').value = igrejaAtual.conselho || '';
 }
 
+function section(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  btn.classList.add('active');
+
+  const titles = {
+    perfil:['O Meu Perfil','Editar dados pastorais'],
+    tesouraria:['Tesouraria','Validar dízimos e registar saídas'],
+    relatorios:['Relatórios','Visão Global Financeira'],
+    oracao:['Oração & Testemunhos','Gerir pedidos e testemunhos'],
+    patrimonio:['Património','Consulta de bens e aprovação de pedidos'],
+    auditoria:['Auditoria & Logs','Histórico imutável de segurança']
+  };
+  document.getElementById('pageTitle').textContent = titles[name][0];
+  document.getElementById('pageSub').textContent = titles[name][1];
+
+  if (name === 'tesouraria') { carregarEstatisticas(); carregarDizimos(); }
+  if (name === 'relatorios') { carregarRelatorios(); document.getElementById('areaRelatorio').style.display = 'none'; }
+  if (name === 'oracao') carregarOracaoAdmin();
+  if (name === 'patrimonio') carregarPatrimonioPastor();
+  if (name === 'auditoria') carregarAuditoriaPastor();
+}
+
 function logout() {
   localStorage.removeItem('pastor_' + slug);
   igrejaAtual = null;
