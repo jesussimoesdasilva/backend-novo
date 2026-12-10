@@ -7,7 +7,6 @@ const { registarAuditoria } = require("../middlewares/auditoria");
 async function list(req, res, next) {
   try { res.json(await service.listOfertas(req.params.igrejaId)); } catch (err) { next(err); }
 }
-
 async function create(req, res, next) {
   try {
     const { finalidade, valor, metodo } = req.body;
@@ -24,6 +23,17 @@ async function create(req, res, next) {
     const oferta = await service.createOferta(req.params.igrejaId, {
       ...req.body,
       comprovativoUrl
+    });
+
+    const acaoTxt = oferta.finalidade === 'SAIDA'
+      ? 'Saída / Despesa Registada'
+      : (req.body.presencial ? 'Entrada Presencial (Tesouraria)' : 'Nova Contribuição Registada');
+    await registarAuditoria({
+      igrejaId: req.params.igrejaId,
+      modulo: "TESOURARIA",
+      acao: acaoTxt,
+      detalhes: `${oferta.finalidade} (${oferta.codigo}) — ${Number(oferta.valor || 0).toLocaleString('pt-AO')} Kz (${oferta.nomeDoador || 'Geral'})`,
+      responsavel: "Tesouraria"
     });
     
     res.status(201).json({ message: "Registo efetuado", oferta });
