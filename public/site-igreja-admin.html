@@ -941,6 +941,8 @@ function mostrarPainel() {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('painel').classList.add('show');
   document.getElementById('brandNome').textContent = igrejaAtual.nome;
+  const subBrandAdmin = document.querySelector('#painel .brand p');
+  if (subBrandAdmin) subBrandAdmin.textContent = (igrejaAtual.email || 'Administração') + ' • Subadmin';
   if (igrejaAtual.icone && igrejaAtual.icone.startsWith('/logos/')) {
     document.getElementById('brandIcon').innerHTML = `<img src="${igrejaAtual.icone}">`;
   } else {
