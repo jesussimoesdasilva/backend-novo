@@ -3287,8 +3287,8 @@ function renderizarEquipaLider() {
     }).join('');
 
   const checksHtml = (cls) => _equipaLiderAtual.map(m =>
-    `<label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(2,6,23,.65);border-radius:8px;cursor:pointer;font-size:13px;">
-      <input type="checkbox" class="${cls}" value="${m.id}" style="width:auto;"> <strong>${m.nome}</strong>
+    `<label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(2,6,23,.65);border:1px solid rgba(255,255,255,0.08);border-radius:8px;cursor:pointer;font-size:13.5px;color:#f8fafc;">
+      <input type="checkbox" class="${cls}" value="${m.id}" style="width:16px;height:16px;accent-color:#facc15;"> <strong>${m.nome}</strong>
     </label>`
   ).join('');
 
