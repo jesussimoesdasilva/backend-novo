@@ -1,8 +1,20 @@
+const { AsyncLocalStorage } = require("async_hooks");
 const prisma = require("../config/prisma");
+
+const contextoAuditoria = new AsyncLocalStorage();
+
+function middlewareResponsavel(req, res, next) {
+  const respHeader = req.headers["x-responsavel"];
+  const resp = respHeader ? decodeURIComponent(String(respHeader)).trim() : null;
+  contextoAuditoria.run({ responsavel: resp }, () => next());
+}
 
 async function registarAuditoria({ igrejaId, modulo, acao, detalhes, responsavel }) {
   try {
     if (!igrejaId) return;
+    const store = contextoAuditoria.getStore();
+    const respFinal = (store && store.responsavel) || responsavel || "Sistema / Liderança";
+
     await prisma.documento.create({
       data: {
         igrejaId: Number(igrejaId),
@@ -12,7 +24,7 @@ async function registarAuditoria({ igrejaId, modulo, acao, detalhes, responsavel
           modulo,
           acao,
           detalhes: detalhes || "-",
-          responsavel: responsavel || "Sistema / Liderança"
+          responsavel: respFinal
         })
       }
     });
@@ -21,4 +33,4 @@ async function registarAuditoria({ igrejaId, modulo, acao, detalhes, responsavel
   }
 }
 
-module.exports = { registarAuditoria };
+module.exports = { registarAuditoria, middlewareResponsavel };

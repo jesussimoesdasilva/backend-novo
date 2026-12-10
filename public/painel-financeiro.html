@@ -222,6 +222,8 @@ window.fetch = async function(input, init) {
   const url = typeof input === 'string' ? input : (input && input.url) || '';
   const method = ((init && init.method) || 'GET').toUpperCase();
   if (!url.startsWith('/api') || url.includes('/login')) return _fetchOrig(input, init);
+  const respNome = (typeof userFin !== 'undefined' && userFin && userFin.nome) ? (userFin.nome + ' (Tesouraria)') : 'Tesouraria';
+  init = Object.assign({}, init, { headers: Object.assign({ 'x-responsavel': encodeURIComponent(respNome) }, (init && init.headers) || {}) });
   if (method === 'GET') {
     try {
       const r = await _fetchOrig(input, init);

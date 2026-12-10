@@ -6,6 +6,8 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+const { middlewareResponsavel } = require("./middlewares/auditoria");
+app.use(middlewareResponsavel);
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
 

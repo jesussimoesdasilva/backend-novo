@@ -520,6 +520,8 @@
       const url = typeof input === 'string' ? input : (input && input.url) || '';
       const method = ((init && init.method) || 'GET').toUpperCase();
       if (!url.startsWith('/api') || url.includes('/login')) return _fetchOriginalPat(input, init);
+      const respNome = (typeof utilizadorAtual !== 'undefined' && utilizadorAtual && utilizadorAtual.nome) ? (utilizadorAtual.nome + ' (Património)') : 'Património';
+      init = Object.assign({}, init, { headers: Object.assign({ 'x-responsavel': encodeURIComponent(respNome) }, (init && init.headers) || {}) });
 
       if (method === 'GET') {
         try {

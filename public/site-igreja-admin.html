@@ -799,6 +799,8 @@ window.fetch = async function(input, init) {
   const url = typeof input === 'string' ? input : (input && input.url) || '';
   const method = ((init && init.method) || 'GET').toUpperCase();
   if (!url.startsWith('/api') || url.includes('/login')) return _fetchOriginalSub(input, init);
+  const respNome = (typeof igrejaAtual !== 'undefined' && igrejaAtual && igrejaAtual.email) ? ('Subadmin (' + igrejaAtual.email + ')') : 'Subadmin';
+  init = Object.assign({}, init, { headers: Object.assign({ 'x-responsavel': encodeURIComponent(respNome) }, (init && init.headers) || {}) });
 
   if (method === 'GET') {
     try {
