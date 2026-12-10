@@ -942,14 +942,45 @@ function mostrarPainel() {
   document.getElementById('painel').classList.add('show');
   document.getElementById('brandNome').textContent = igrejaAtual.nome;
   const subBrandAdmin = document.querySelector('#painel .brand p');
-  if (subBrandAdmin) subBrandAdmin.textContent = (igrejaAtual.email || 'Administração') + ' • Subadmin';
+  const emailSub = igrejaAtual.subadminEmail || document.getElementById('loginEmail')?.value || '';
+  if (subBrandAdmin) subBrandAdmin.textContent = (emailSub ? emailSub + ' • ' : '') + 'Subadmin';
   if (igrejaAtual.icone && igrejaAtual.icone.startsWith('/logos/')) {
     document.getElementById('brandIcon').innerHTML = `<img src="${igrejaAtual.icone}">`;
   } else {
     document.getElementById('brandIcon').textContent = igrejaAtual.icone || '⛪';
   }
+  aplicarVocabularioIgrejaSub();
   carregarSobre();
   carregarMembrosAtivosSilencioso(); 
+}
+
+function isIgrejaCatolicaSub() {
+  const nomeIg = String(igrejaAtual?.nome || '');
+  const isEv = /assembleia|adp|pentecostal|evang[eé]lica|minist[eé]rio|baptista|batista|metodista/i.test(nomeIg);
+  return !isEv && ((igrejaAtual?.isCatolica === true || igrejaAtual?.isCatolica === 'true') || /par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(nomeIg));
+}
+
+function aplicarVocabularioIgrejaSub() {
+  if (!isIgrejaCatolicaSub()) return;
+  const trocar = (sel, de, para) => {
+    document.querySelectorAll(sel).forEach(el => {
+      if (el.innerHTML.includes(de)) el.innerHTML = el.innerHTML.replace(de, para);
+    });
+  };
+  trocar('.nav-item', 'Painel do Pastor', 'Painel do Pároco');
+  trocar('.nav-item', '</span> Pastor', '</span> Pároco / Padres');
+  trocar('.nav-item', 'Grupo/Departamento', 'Grupos / Movimentos');
+  trocar('#section-relatorios button', 'Departamentos', 'Grupos / Movimentos');
+  trocar('#section-relatorios button', 'Sectores Detalhados', 'Comunidades / Equipas');
+  trocar('#section-departamentos h3', 'Novo Grupo/Departamento', 'Novo Grupo / Movimento');
+  trocar('#section-departamentos h3', 'Grupo/Departamentos', 'Grupos / Movimentos');
+  trocar('#section-departamentos button', 'Criar Departamento', 'Criar Grupo / Movimento');
+  trocar('#section-departamentos button', 'Ver Sectores', 'Ver Comunidades / Equipas');
+  trocar('#section-departamentos button', 'Criar Sector', 'Criar Comunidade / Equipa');
+  const dNome = document.getElementById('dNome');
+  if (dNome) dNome.placeholder = 'Ex: Coro Litúrgico, PROMAICA, Acólitos';
+  const sNome = document.getElementById('sNome');
+  if (sNome) sNome.placeholder = 'Nome da comunidade / equipa';
 }
 
 function section(name, btn) {
@@ -1566,15 +1597,15 @@ async function gerarRelatorioDepartamentos() {
       <div style="background: #ffffff; color: #000000; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-top: 20px;">
         <div class="print-header" style="text-align:center; margin-bottom:30px; border-bottom:2px solid #020617; padding-bottom:15px;">
           <h1 style="font-size:24px; text-transform:uppercase;">${igrejaAtual.nome}</h1>
-          <p style="color:#64748b; font-weight:bold;">Relatório de Departamentos e Sectores</p>
+          <p style="color:#64748b; font-weight:bold;">${isIgrejaCatolicaSub() ? 'Relatório de Grupos / Movimentos e Comunidades' : 'Relatório de Departamentos e Sectores'}</p>
           <div style="text-align:right; font-size:12px; color:#64748b; margin-top:10px;">Emitido em: ${new Date().toLocaleDateString('pt-PT')}</div>
         </div>
         
         <table style="width:100%; border-collapse:collapse; font-size:14px;">
           <thead>
             <tr style="background:#020617; color:#fff;">
-              <th style="padding:12px; text-align:left;">Departamento</th>
-              <th style="padding:12px; text-align:left;">Nº de Sectores</th>
+              <th style="padding:12px; text-align:left;">${isIgrejaCatolicaSub() ? 'Grupo / Movimento' : 'Departamento'}</th>
+              <th style="padding:12px; text-align:left;">${isIgrejaCatolicaSub() ? 'Nº de Comunidades' : 'Nº de Sectores'}</th>
               <th style="padding:12px; text-align:left;">Nº de Membros</th>
             </tr>
           </thead>
@@ -1614,25 +1645,30 @@ async function gerarRelatorioSectores() {
   div.style.display = 'block';
   content.innerHTML = '<div class="empty">A preparar o relatório...</div>';
 
+  const isCat = isIgrejaCatolicaSub();
+  const lblDepto = isCat ? 'Grupo / Movimento' : 'Departamento';
+  const lblSector = isCat ? 'Comunidade / Equipa' : 'Sector';
+  const titRel = isCat ? 'Relatório Detalhado de Comunidades / Equipas' : 'Relatório Detalhado de Sectores';
+
   try {
     const r = await fetch(API + '/departamentos/igreja/' + igrejaAtual.id);
     const deptos = await r.json();
 
-    if (!deptos.length) return content.innerHTML = '<div class="empty">Nenhum departamento registado.</div>';
+    if (!deptos.length) return content.innerHTML = '<div class="empty">Nenhum registo encontrado.</div>';
 
     const html = `
       <div style="background: #ffffff; color: #000000; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-top: 20px;">
         <div class="print-header" style="text-align:center; margin-bottom:30px; border-bottom:2px solid #020617; padding-bottom:15px;">
           <h1 style="font-size:24px; text-transform:uppercase;">${igrejaAtual.nome}</h1>
-          <p style="color:#64748b; font-weight:bold;">Relatório Detalhado de Sectores</p>
+          <p style="color:#64748b; font-weight:bold;">${titRel}</p>
           <div style="text-align:right; font-size:12px; color:#64748b; margin-top:10px;">Emitido em: ${new Date().toLocaleDateString('pt-PT')}</div>
         </div>
         
         <table style="width:100%; border-collapse:collapse; font-size:12px;">
           <thead>
             <tr style="background:#020617; color:#fff;">
-              <th style="padding:10px; text-align:left; width:25%;">Departamento</th>
-              <th style="padding:10px; text-align:left; width:25%;">Sector</th>
+              <th style="padding:10px; text-align:left; width:25%;">${lblDepto}</th>
+              <th style="padding:10px; text-align:left; width:25%;">${lblSector}</th>
               <th style="padding:10px; text-align:left; width:20%;">Líder</th>
               <th style="padding:10px; text-align:left; width:30%;">Membros Associados</th>
             </tr>
@@ -1643,7 +1679,7 @@ async function gerarRelatorioSectores() {
                 return `
                   <tr style="border-bottom:1px solid #e2e8f0;">
                     <td style="padding:10px; color:#64748b;">${depto.nome}</td>
-                    <td style="padding:10px; font-style:italic; color:#94a3b8;">Sem sectores</td>
+                    <td style="padding:10px; font-style:italic; color:#94a3b8;">Sem ${lblSector.toLowerCase()}s</td>
                     <td style="padding:10px;">-</td>
                     <td style="padding:10px;">0</td>
                   </tr>
