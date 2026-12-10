@@ -1,10 +1,11 @@
-const CACHE_NAME = 'gestao-eclesiastica-v2';
+const CACHE_NAME = 'gestao-eclesiastica-v3';
 const ASSETS_BASE = [
   '/',
   '/index.html',
   '/painel-secretario.html',
   '/painel-pastor.html',
   '/painel-patrimonio.html',
+  '/painel-financeiro.html',
   '/site-igreja.html',
   '/site-igreja-admin.html',
   '/manifest.json',
