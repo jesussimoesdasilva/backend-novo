@@ -553,13 +553,16 @@ async function fazerLogin(e) {
     return;
   }
 
-  try {
+    try {
     const r = await _fetchOriginalPas(API + '/pastores/login', {
       method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ email, senha })
+      body: JSON.stringify({ email, senha, igrejaSlug: slug })
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.message || 'Erro no login');
+    if (d.pastor && d.pastor.igreja && d.pastor.igreja.slug !== slug) {
+      throw new Error('Acesso negado: esta conta pertence a outra igreja.');
+    }
 
     igrejaAtual = d.pastor;
     localStorage.setItem('pastor_' + slug, JSON.stringify(d.pastor));

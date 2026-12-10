@@ -22,9 +22,9 @@ async function create(req, res, next) {
 
 async function login(req, res, next) {
   try {
-    const { email, senha } = req.body;
+    const { email, senha, igrejaSlug } = req.body;
     if (!email || !senha) return res.status(400).json({ message: "Email e senha obrigatórios" });
-    const pastor = await service.loginPastor(email, senha);
+    const pastor = await service.loginPastor(email, senha, igrejaSlug);
     res.json({ ok: true, pastor });
   } catch (err) { res.status(401).json({ message: err.message }); }
 }

@@ -31,11 +31,18 @@ async function createPastor(igrejaId, data) {
   });
 }
 
-async function loginPastor(email, senha) {
-  const pastor = await prisma.pastor.findFirst({ where: { email } });
-  if (!pastor) throw new Error("Pastor não encontrado com este email.");
+async function loginPastor(email, senha, igrejaSlug) {
+  const where = { email: String(email || "").trim().toLowerCase() };
+  if (igrejaSlug) {
+    where.igreja = { slug: String(igrejaSlug).trim() };
+  }
+  const pastor = await prisma.pastor.findFirst({
+    where,
+    include: { igreja: { select: { id: true, slug: true, nome: true } } }
+  });
+  if (!pastor) throw new Error("Este email de pastor/padre não pertence a esta igreja.");
   if (!pastor.password) throw new Error("Senha não configurada para este pastor.");
-  
+
   const valid = await bcrypt.compare(senha, pastor.password);
   if (!valid) throw new Error("Senha incorreta.");
   return pastor;

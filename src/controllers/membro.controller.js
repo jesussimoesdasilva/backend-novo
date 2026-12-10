@@ -37,9 +37,9 @@ async function login(req, res) {
 
     if (!membro) return res.status(404).json({ message: "Utilizador não encontrado" });
 
-    // Verifica se o membro pertence à igreja
-    if (membro.igreja.slug !== igrejaSlug) {
-      return res.status(403).json({ message: "Este email não pertence a esta igreja." });
+    // Verifica rigorosamente se o membro pertence à igreja
+    if (!igrejaSlug || !membro.igreja || membro.igreja.slug !== igrejaSlug) {
+      return res.status(403).json({ message: "Acesso negado: este email não pertence a esta igreja." });
     }
 
     const valid = await bcrypt.compare(senha, membro.password);
