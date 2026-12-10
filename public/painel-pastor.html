@@ -579,7 +579,10 @@ async function fazerLogin(e) {
 function mostrarPainel() {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('painel').classList.add('show');
-  document.getElementById('brandNome').textContent = igrejaAtual.nomeIgreja || 'Painel';
+  const igNome = document.getElementById('loginNome')?.textContent || igrejaAtual.nomeIgreja || 'Igreja';
+  document.getElementById('brandNome').textContent = igNome;
+  const subBrandPas = document.querySelector('#painel .brand p');
+  if (subBrandPas) subBrandPas.textContent = (igrejaAtual.nome || 'Líder') + ' • ' + (igrejaAtual.cargo || 'Liderança');
   document.getElementById('pNome').value = igrejaAtual.nome || '';
   document.getElementById('pCargo').value = igrejaAtual.cargo || '';
   document.getElementById('pEmail').value = igrejaAtual.email || '';
@@ -587,30 +590,6 @@ function mostrarPainel() {
   document.getElementById('pBio').value = igrejaAtual.bio || '';
   document.getElementById('pVersiculo').value = igrejaAtual.versiculo || '';
   document.getElementById('pConselho').value = igrejaAtual.conselho || '';
-}
-
-function section(name, btn) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-  document.getElementById('section-' + name).classList.add('active');
-  btn.classList.add('active');
-  
-    const titles = {
-    perfil:['O Meu Perfil','Editar dados pastorais'],
-    tesouraria:['Tesouraria','Validar dízimos e registar saídas'],
-    relatorios:['Relatórios','Visão Global Financeira'],
-    oracao:['Oração & Testemunhos','Gerir pedidos e testemunhos'],
-    patrimonio:['Património','Consulta de bens e aprovação de pedidos'],
-    auditoria:['Auditoria & Logs','Histórico imutável de segurança']
-  };
-  document.getElementById('pageTitle').textContent = titles[name][0];
-  document.getElementById('pageSub').textContent = titles[name][1];
-
-  if (name === 'tesouraria') { carregarEstatisticas(); carregarDizimos(); }
-  if (name === 'relatorios') { carregarRelatorios(); document.getElementById('areaRelatorio').style.display = 'none'; }
-  if (name === 'oracao') carregarOracaoAdmin();
-  if (name === 'patrimonio') carregarPatrimonioPastor();
-  if (name === 'auditoria') carregarAuditoriaPastor();
 }
 
 function logout() {
