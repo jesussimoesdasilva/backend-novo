@@ -444,6 +444,8 @@ window.fetch = async function(input, init) {
   const url = typeof input === 'string' ? input : (input && input.url) || '';
   const method = ((init && init.method) || 'GET').toUpperCase();
   if (!url.startsWith('/api') || url.includes('/login')) return _fetchOriginalPas(input, init);
+  const respNome = (typeof igrejaAtual !== 'undefined' && igrejaAtual && igrejaAtual.nome) ? (igrejaAtual.nome + ' (' + (igrejaAtual.cargo || 'Líder') + ')') : 'Liderança';
+  init = Object.assign({}, init, { headers: Object.assign({ 'x-responsavel': encodeURIComponent(respNome) }, (init && init.headers) || {}) });
 
   if (method === 'GET') {
     try {
@@ -1250,7 +1252,7 @@ async function carregarAuditoriaPastor() {
   if (!tbody || !igrejaAtual) return;
   tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">A carregar histórico...</td></tr>';
   try {
-    const r = await fetch(API + '/documentos/auditoria/' + igrejaAtual.igrejaId);
+    const r = await fetch(API + '/documentos/auditoria/' + igrejaAtual.igrejaId + '?t=' + Date.now());
     logsAuditoriaCache = await r.json();
     renderizarAuditoria();
   } catch (e) {
