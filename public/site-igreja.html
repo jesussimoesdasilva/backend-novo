@@ -653,58 +653,75 @@ footer strong{color:#f2d27c}
   </div>
 </div>
 
-    <!-- MÓDULO EXCLUSIVO: MINHA LIDERANÇA (LÍDERES DE GRUPO, SECTOR E DIÁCONOS) -->
-    <div id="cardMinhaLideranca" class="member-card" style="display:none; grid-column: 1 / -1; border: 2px solid #d4a017; background: linear-gradient(180deg, #071b36 0%, #0f172a 100%); color: #f8fafc;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom: 1px solid rgba(250,204,21,0.3); padding-bottom: 14px; margin-bottom: 16px;">
-        <div>
-          <span style="font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:#facc15; font-weight:800;">Área Exclusiva de Serviço</span>
-          <h3 style="color:#fff; margin:2px 0 0; border:none; padding:0;">👑 Minha Liderança & Equipa</h3>
+    <!-- CARTÃO COMPACTO: MINHA LIDERANÇA (ABRE MODAL PREMIUM) -->
+    <div id="cardMinhaLideranca" class="member-card" style="display:none; grid-column: 1 / -1; border: 2px solid #d4a017; background: linear-gradient(135deg, #071b36 0%, #0f172a 100%); color: #f8fafc; padding: 20px 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="width:48px; height:48px; border-radius:14px; background:rgba(250,204,21,0.15); border:1.5px solid #facc15; display:grid; place-items:center; font-size:24px; flex-shrink:0;">👑</div>
+          <div>
+            <span style="font-size:10.5px; text-transform:uppercase; letter-spacing:1.5px; color:#facc15; font-weight:800;">Área Exclusiva de Serviço</span>
+            <h3 style="color:#fff; margin:2px 0 0; border:none; padding:0; font-size:19px;">Minha Liderança & Equipa</h3>
+          </div>
         </div>
-        <select id="selAlvoLideranca" onchange="carregarDadosAlvoLideranca()" style="max-width:300px; padding:9px 12px; border-radius:10px; border:1px solid #facc15; background:#020617; color:#facc15; font-weight:800; font-size:13px;"></select>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <select id="selAlvoLideranca" onchange="carregarDadosAlvoLideranca()" style="padding:10px 14px; border-radius:12px; border:1px solid #facc15; background:#020617; color:#facc15; font-weight:800; font-size:13px;"></select>
+          <button type="button" class="btn gold" onclick="abrirModalMinhaLideranca()" style="padding:11px 20px; border-radius:25px; font-size:13px; display:flex; align-items:center; gap:8px;">
+            <span>Gerir Equipa, Chamada & Escalas</span> <span>➔</span>
+          </button>
+        </div>
       </div>
+    </div>
 
-      <!-- 4 ABAS DO LÍDER -->
+<!-- MODAL PREMIUM: GESTÃO DE LIDERANÇA (IGUAL AO MODAL DE GRUPO/SECTOR) -->
+<div class="modal-overlay" id="modalMinhaLideranca">
+  <div class="modal modal-premium" style="max-width:650px;">
+    <div class="modal-header">
+      <div>
+        <h2 id="tituloModalLideranca" style="color:var(--gold);">👑 Gestão de Equipa</h2>
+        <p>Equipa, chamada de presença, escalas e mural fixo</p>
+      </div>
+      <button class="close-btn" onclick="fecharModal('modalMinhaLideranca')">✕</button>
+    </div>
+    <div class="modal-body">
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;">
         <button type="button" class="btn gold" id="tabLidEquipa" onclick="mudarAbaLideranca('equipa')" style="padding:8px 14px; font-size:12px;">👥 Minha Equipa</button>
-        <button type="button" class="btn outline" id="tabLidChamada" onclick="mudarAbaLideranca('chamada')" style="padding:8px 14px; font-size:12px;">✅ Chamada de Ensaio/Reunião</button>
+        <button type="button" class="btn outline" id="tabLidChamada" onclick="mudarAbaLideranca('chamada')" style="padding:8px 14px; font-size:12px;">✅ Chamada</button>
         <button type="button" class="btn outline" id="tabLidEscala" onclick="mudarAbaLideranca('escala')" style="padding:8px 14px; font-size:12px;">📅 Escalar Equipa</button>
-        <button type="button" class="btn outline" id="tabLidMural" onclick="mudarAbaLideranca('mural')" style="padding:8px 14px; font-size:12px;">📌 Mural Fixo do Grupo</button>
+        <button type="button" class="btn outline" id="tabLidMural" onclick="mudarAbaLideranca('mural')" style="padding:8px 14px; font-size:12px;">📌 Mural Fixo</button>
       </div>
 
-      <!-- 1. EQUIPA -->
       <div id="painelLidEquipa">
         <div id="listaEquipaLider" style="color:#cbd5e1;">A carregar equipa...</div>
       </div>
 
-      <!-- 2. CHAMADA -->
       <div id="painelLidChamada" style="display:none;">
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-          <input type="text" id="lidChamadaTitulo" placeholder="Atividade (ex: Ensaio de Sábado, Reunião de Diáconos)" style="flex:1; min-width:220px; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff;">
+          <input type="text" id="lidChamadaTitulo" placeholder="Atividade (ex: Ensaio de Sábado, Reunião)" style="flex:1; min-width:200px; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff;">
           <button type="button" class="btn gold" onclick="salvarChamadaLider()">💾 Registar Presenças</button>
         </div>
-        <div id="listaChamadaLider" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+        <div id="listaChamadaLider" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto;"></div>
       </div>
 
-      <!-- 3. ESCALA INTERNA -->
       <div id="painelLidEscala" style="display:none;">
         <div class="form-grid" style="margin-bottom:12px;">
-          <div class="input-group"><label style="color:#facc15;">Título da Escala *</label><input type="text" id="lidEscalaTitulo" placeholder="Ex: Escala de Diáconos - Culto 08h" style="background:#020617; color:#fff; border-color:#334155;"></div>
+          <div class="input-group"><label style="color:#facc15;">Título da Escala *</label><input type="text" id="lidEscalaTitulo" placeholder="Ex: Escala de Serviço - Domingo" style="background:#020617; color:#fff; border-color:#334155;"></div>
           <div class="input-group"><label style="color:#facc15;">Data e Hora *</label><input type="datetime-local" id="lidEscalaData" style="background:#020617; color:#fff; border-color:#334155; color-scheme:dark;"></div>
           <div class="input-group full"><label style="color:#cbd5e1;">Funções / Distribuição</label><input type="text" id="lidEscalaObs" placeholder="Ex: Porta Principal, Ofertório, Receção" style="background:#020617; color:#fff; border-color:#334155;"></div>
         </div>
-        <div id="listaEscalaLiderChecks" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto; margin-bottom:12px;"></div>
+        <div id="listaEscalaLiderChecks" style="display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto; margin-bottom:12px;"></div>
         <button type="button" class="btn gold" style="width:100%;" onclick="criarEscalaLider()">📅 Publicar Escala para a Equipa</button>
       </div>
 
-      <!-- 4. MURAL FIXO -->
       <div id="painelLidMural" style="display:none;">
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input type="text" id="lidMuralTexto" placeholder="Escreva um comunicado importante fixo para o grupo..." style="flex:1; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff;">
-          <button type="button" class="btn gold" onclick="publicarAvisoFixoLider()">📌 Fixar Aviso</button>
+          <input type="text" id="lidMuralTexto" placeholder="Escreva um comunicado importante fixo..." style="flex:1; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff;">
+          <button type="button" class="btn gold" onclick="publicarAvisoFixoLider()">📌 Fixar</button>
         </div>
         <div id="listaMuralFixoLider" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </div>
+  </div>
+</div>
 
     <div class="member-card" style="grid-column: 1 / -1; border: 2px solid var(--gold);">
       <h3 style="color:var(--gold2);">💰 Registar Dízimo</h3>
@@ -3168,6 +3185,15 @@ if (membroLogado.cargo) {
 }
 
 let _equipaLiderAtual = [];
+
+function abrirModalMinhaLideranca() {
+  const sel = document.getElementById('selAlvoLideranca');
+  const nomeGrupo = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'Equipa';
+  const tit = document.getElementById('tituloModalLideranca');
+  if (tit) tit.textContent = '👑 Gestão: ' + nomeGrupo;
+  mudarAbaLideranca('equipa');
+  document.getElementById('modalMinhaLideranca').style.display = 'flex';
+}
 
 function mudarAbaLideranca(aba) {
   ['equipa', 'chamada', 'escala', 'mural'].forEach(k => {
