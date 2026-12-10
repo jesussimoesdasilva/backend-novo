@@ -602,6 +602,17 @@ function mostrarPainel() {
   });
   const btnExtFin = document.querySelector('#section-relatorios button[onclick*="financeiro"]');
   if (btnExtFin) btnExtFin.style.display = isAuxiliar ? 'none' : 'flex';
+
+  const isEv = /assembleia|adp|pentecostal|evang[eé]lica|minist[eé]rio|baptista|batista|metodista/i.test(igNome);
+  const isCat = !isEv && (/par[oó]quia|cat[oó]lica|diocese|santu[aá]rio/i.test(igNome) || /p[aá]roco|padre|vig[aá]rio/i.test(igrejaAtual.cargo || ''));
+  igrejaAtual._isCatolica = isCat;
+
+  if (isCat) {
+    const btnDep = document.querySelector('#section-relatorios button[onclick*="departamentos"]');
+    if (btnDep) btnDep.innerHTML = '<span style="font-size: 30px;">🏛️</span> Grupos / Movimentos';
+    const btnSec = document.querySelector('#section-relatorios button[onclick*="sectores"]');
+    if (btnSec) btnSec.innerHTML = '<span style="font-size: 30px;">🎯</span> Comunidades / Equipas';
+  }
 }
 
 function section(name, btn) {
@@ -799,6 +810,7 @@ async function gerarRelatorioPastor(tipo) {
 
   try {
     const igrejaId = igrejaAtual.igrejaId;
+    const isCat = Boolean(igrejaAtual._isCatolica);
     let html = '';
 
     if (tipo === 'membros') {
@@ -823,7 +835,8 @@ async function gerarRelatorioPastor(tipo) {
     else if (tipo === 'departamentos') {
       const r = await fetch(API + '/departamentos/igreja/' + igrejaId);
       const deptos = await r.json();
-      html = `<h3>Relatório de Departamentos</h3>
+      const titDep = isCat ? 'Relatório de Grupos / Movimentos' : 'Relatório de Departamentos';
+      html = `<h3>${titDep}</h3>
               <table style="width:100%; border-collapse:collapse; margin-top:20px;">
                 <thead><tr style="background:#f1f5f9; text-align:left; color: #020617;">
                   <th style="padding:10px;">Nome</th><th style="padding:10px;">Líder</th><th style="padding:10px;">Nº de Membros</th>
@@ -841,6 +854,9 @@ async function gerarRelatorioPastor(tipo) {
     else if (tipo === 'sectores') {
       const r = await fetch(API + '/departamentos/igreja/' + igrejaId);
       const deptos = await r.json();
+      const titSec = isCat ? 'Relatório de Comunidades / Equipas Detalhadas' : 'Relatório de Sectores Detalhados';
+      const colSec = isCat ? 'Comunidade / Equipa' : 'Sector';
+      const colDep = isCat ? 'Grupo / Movimento' : 'Departamento';
       let linhas = '';
       deptos.forEach(d => {
         d.sectores.forEach(s => {
@@ -854,10 +870,10 @@ async function gerarRelatorioPastor(tipo) {
           `;
         });
       });
-      html = `<h3>Relatório de Sectores Detalhados</h3>
+      html = `<h3>${titSec}</h3>
               <table style="width:100%; border-collapse:collapse; margin-top:20px;">
                 <thead><tr style="background:#f1f5f9; text-align:left; color: #020617;">
-                  <th style="padding:10px;">Sector</th><th style="padding:10px;">Departamento</th><th style="padding:10px;">Líder</th><th style="padding:10px;">Nº de Membros</th>
+                  <th style="padding:10px;">${colSec}</th><th style="padding:10px;">${colDep}</th><th style="padding:10px;">Líder</th><th style="padding:10px;">Nº de Membros</th>
                 </tr></thead>
                 <tbody>${linhas}</tbody>
               </table>`;
@@ -868,7 +884,6 @@ async function gerarRelatorioPastor(tipo) {
       return;
     }
 
-    // O botão muda dependendo do tipo
     let botaoHtml = '';
     if (tipo === 'membros') {
       botaoHtml = `<button class="btn btn-primary no-print" style="margin-top:30px; width:100%;" onclick="window.open('/api/ofertas/pdf/membros/${igrejaAtual.igrejaId}', '_blank')">🖨️ Descarregar PDF Oficial</button>`;
