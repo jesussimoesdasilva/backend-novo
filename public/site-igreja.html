@@ -653,6 +653,59 @@ footer strong{color:#f2d27c}
   </div>
 </div>
 
+    <!-- MÓDULO EXCLUSIVO: MINHA LIDERANÇA (LÍDERES DE GRUPO, SECTOR E DIÁCONOS) -->
+    <div id="cardMinhaLideranca" class="member-card" style="display:none; grid-column: 1 / -1; border: 2px solid #d4a017; background: linear-gradient(180deg, #071b36 0%, #0f172a 100%); color: #f8fafc;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom: 1px solid rgba(250,204,21,0.3); padding-bottom: 14px; margin-bottom: 16px;">
+        <div>
+          <span style="font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:#facc15; font-weight:800;">Área Exclusiva de Serviço</span>
+          <h3 style="color:#fff; margin:2px 0 0; border:none; padding:0;">👑 Minha Liderança & Equipa</h3>
+        </div>
+        <select id="selAlvoLideranca" onchange="carregarDadosAlvoLideranca()" style="max-width:300px; padding:9px 12px; border-radius:10px; border:1px solid #facc15; background:#020617; color:#facc15; font-weight:800; font-size:13px;"></select>
+      </div>
+
+      <!-- 4 ABAS DO LÍDER -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;">
+        <button type="button" class="btn gold" id="tabLidEquipa" onclick="mudarAbaLideranca('equipa')" style="padding:8px 14px; font-size:12px;">👥 Minha Equipa</button>
+        <button type="button" class="btn outline" id="tabLidChamada" onclick="mudarAbaLideranca('chamada')" style="padding:8px 14px; font-size:12px;">✅ Chamada de Ensaio/Reunião</button>
+        <button type="button" class="btn outline" id="tabLidEscala" onclick="mudarAbaLideranca('escala')" style="padding:8px 14px; font-size:12px;">📅 Escalar Equipa</button>
+        <button type="button" class="btn outline" id="tabLidMural" onclick="mudarAbaLideranca('mural')" style="padding:8px 14px; font-size:12px;">📌 Mural Fixo do Grupo</button>
+      </div>
+
+      <!-- 1. EQUIPA -->
+      <div id="painelLidEquipa">
+        <div id="listaEquipaLider" style="color:#cbd5e1;">A carregar equipa...</div>
+      </div>
+
+      <!-- 2. CHAMADA -->
+      <div id="painelLidChamada" style="display:none;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <input type="text" id="lidChamadaTitulo" placeholder="Atividade (ex: Ensaio de Sábado, Reunião de Diáconos)" style="flex:1; min-width:220px; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff;">
+          <button type="button" class="btn gold" onclick="salvarChamadaLider()">💾 Registar Presenças</button>
+        </div>
+        <div id="listaChamadaLider" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+      </div>
+
+      <!-- 3. ESCALA INTERNA -->
+      <div id="painelLidEscala" style="display:none;">
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="input-group"><label style="color:#facc15;">Título da Escala *</label><input type="text" id="lidEscalaTitulo" placeholder="Ex: Escala de Diáconos - Culto 08h" style="background:#020617; color:#fff; border-color:#334155;"></div>
+          <div class="input-group"><label style="color:#facc15;">Data e Hora *</label><input type="datetime-local" id="lidEscalaData" style="background:#020617; color:#fff; border-color:#334155; color-scheme:dark;"></div>
+          <div class="input-group full"><label style="color:#cbd5e1;">Funções / Distribuição</label><input type="text" id="lidEscalaObs" placeholder="Ex: Porta Principal, Ofertório, Receção" style="background:#020617; color:#fff; border-color:#334155;"></div>
+        </div>
+        <div id="listaEscalaLiderChecks" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto; margin-bottom:12px;"></div>
+        <button type="button" class="btn gold" style="width:100%;" onclick="criarEscalaLider()">📅 Publicar Escala para a Equipa</button>
+      </div>
+
+      <!-- 4. MURAL FIXO -->
+      <div id="painelLidMural" style="display:none;">
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="lidMuralTexto" placeholder="Escreva um comunicado importante fixo para o grupo..." style="flex:1; padding:10px; border-radius:10px; border:1px solid #334155; background:#020617; color:#fff;">
+          <button type="button" class="btn gold" onclick="publicarAvisoFixoLider()">📌 Fixar Aviso</button>
+        </div>
+        <div id="listaMuralFixoLider" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+
     <div class="member-card" style="grid-column: 1 / -1; border: 2px solid var(--gold);">
       <h3 style="color:var(--gold2);">💰 Registar Dízimo</h3>
       <p style="font-size:13px; color:#64748b; margin-bottom:15px;">O dízimo é um ato de fidelidade e compromisso do membro.</p>
@@ -3110,9 +3163,202 @@ if (membroLogado.cargo) {
   scrollToId('areaMembro');
   carregarGrelhaDizimos();
   carregarMinhasEscalas();
-  iniciarHeartbeat();   // <-- A ÚNICA COISA QUE MUDOU
+  iniciarPainelLideranca();
+  iniciarHeartbeat();
 }
 
+let _equipaLiderAtual = [];
+
+function mudarAbaLideranca(aba) {
+  ['equipa', 'chamada', 'escala', 'mural'].forEach(k => {
+    const p = document.getElementById('painelLid' + k.charAt(0).toUpperCase() + k.slice(1));
+    const b = document.getElementById('tabLid' + k.charAt(0).toUpperCase() + k.slice(1));
+    if (p) p.style.display = k === aba ? 'block' : 'none';
+    if (b) b.className = k === aba ? 'btn gold' : 'btn outline';
+  });
+  if (aba === 'mural') carregarMuralFixoLider();
+}
+
+async function iniciarPainelLideranca() {
+  const card = document.getElementById('cardMinhaLideranca');
+  const sel = document.getElementById('selAlvoLideranca');
+  if (!card || !sel || !membroLogado) return;
+
+  const deptos = Array.isArray(membroLogado.lideraDeptos) ? membroLogado.lideraDeptos : [];
+  const sectores = Array.isArray(membroLogado.lideraSetores) ? membroLogado.lideraSetores : [];
+  const isDiacono = /di[aá]con/i.test(membroLogado.cargo || '');
+
+  const opcoes = [];
+  deptos.forEach(d => opcoes.push({ tipo: 'depto', id: d.id, nome: d.nome }));
+  sectores.forEach(s => opcoes.push({ tipo: 'sector', id: s.id, nome: s.nome }));
+
+  if (!opcoes.length && isDiacono && membroLogado.departamento) {
+    opcoes.push({ tipo: 'depto', id: membroLogado.departamento.id, nome: membroLogado.departamento.nome + ' (Diaconato)' });
+  }
+
+  if (!opcoes.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+  sel.innerHTML = opcoes.map(o => `<option value="${o.tipo}:${o.id}">${o.tipo === 'depto' ? '🏛️' : '🎯'} ${o.nome}</option>`).join('');
+  await carregarDadosAlvoLideranca();
+}
+
+async function carregarDadosAlvoLideranca() {
+  const val = document.getElementById('selAlvoLideranca')?.value || '';
+  const [tipo, id] = val.split(':');
+  if (!tipo || !id) return;
+
+  try {
+    const r = await fetch('/api/membros/igreja/' + igrejaIdAtual);
+    const todos = await r.json();
+    const ativos = (Array.isArray(todos) ? todos : []).filter(m =>
+      !m.dataObito && !['TRANSFERIDO', 'DESISTENTE', 'OBITO'].includes((m.status || '').toUpperCase())
+    );
+
+    if (tipo === 'depto') {
+      _equipaLiderAtual = ativos.filter(m =>
+        Number(m.departamentoId) === Number(id) ||
+        (Array.isArray(m.sectores) && m.sectores.some(s => Number(s.departamentoId) === Number(id)))
+      );
+    } else {
+      _equipaLiderAtual = ativos.filter(m =>
+        Array.isArray(m.sectores) && m.sectores.some(s => Number(s.id) === Number(id))
+      );
+    }
+
+    renderizarEquipaLider();
+    carregarMuralFixoLider();
+  } catch (e) { console.error(e); }
+}
+
+function renderizarEquipaLider() {
+  const divEq = document.getElementById('listaEquipaLider');
+  const divCh = document.getElementById('listaChamadaLider');
+  const divEs = document.getElementById('listaEscalaLiderChecks');
+
+  if (!_equipaLiderAtual.length) {
+    divEq.innerHTML = '<p style="color:#94a3b8;">Nenhum membro associado a este grupo/sector ainda.</p>';
+    divCh.innerHTML = '';
+    divEs.innerHTML = '';
+    return;
+  }
+
+  const waHost = 'https://' + 'wa.me/';
+  divEq.innerHTML = `<p style="font-size:12px;color:#facc15;margin-bottom:10px;font-weight:700;">Total: ${_equipaLiderAtual.length} membro(s) ativo(s)</p>` +
+    _equipaLiderAtual.map(m => {
+      const tel = (m.telefone || '').replace(/\D/g, '');
+      const numFinal = tel.startsWith('244') ? tel : '244' + tel;
+      const waBtn = tel
+        ? '<a href="' + waHost + numFinal + '" target="_blank" style="background:#059669;color:#fff;text-decoration:none;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:800;">📲 WhatsApp</a>'
+        : '<span style="font-size:11px;color:#64748b;">Sem tel.</span>';
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:rgba(2,6,23,.65);border-radius:10px;margin-bottom:6px;">
+        <div><strong style="color:#fff;font-size:13.5px;">${m.nome}</strong><br><small style="color:#94a3b8;">${m.cargo || 'Membro'}</small></div>
+        ${waBtn}
+      </div>`;
+    }).join('');
+
+  const checksHtml = (cls) => _equipaLiderAtual.map(m =>
+    `<label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(2,6,23,.65);border-radius:8px;cursor:pointer;font-size:13px;">
+      <input type="checkbox" class="${cls}" value="${m.id}" style="width:auto;"> <strong>${m.nome}</strong>
+    </label>`
+  ).join('');
+
+  divCh.innerHTML = checksHtml('chk-lid-chamada');
+  divEs.innerHTML = checksHtml('chk-lid-escala');
+}
+
+async function salvarChamadaLider() {
+  const titulo = document.getElementById('lidChamadaTitulo').value.trim() || 'ENSAIO / REUNIÃO DE GRUPO';
+  const ids = Array.from(document.querySelectorAll('.chk-lid-chamada:checked')).map(c => Number(c.value));
+  if (!ids.length) return alert('Selecione pelo menos 1 membro presente.');
+
+  try {
+    await Promise.all(ids.map(membroId =>
+      fetch('/api/presencas/presenca', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ igrejaId: igrejaIdAtual, membroId, tipo: titulo.toUpperCase() })
+      })
+    ));
+    alert('✅ ' + ids.length + ' presença(s) registada(s) e enviadas para a Secretaria!');
+    document.querySelectorAll('.chk-lid-chamada').forEach(c => c.checked = false);
+    document.getElementById('lidChamadaTitulo').value = '';
+  } catch (e) { alert('Erro ao registar presenças.'); }
+}
+
+async function criarEscalaLider() {
+  const titulo = document.getElementById('lidEscalaTitulo').value.trim();
+  const data = document.getElementById('lidEscalaData').value;
+  const obs = document.getElementById('lidEscalaObs').value.trim();
+  const membrosIds = Array.from(document.querySelectorAll('.chk-lid-escala:checked')).map(c => Number(c.value));
+
+  if (!titulo || !data) return alert('Preencha o título e a data/hora da escala.');
+  if (!membrosIds.length) return alert('Selecione os membros escalados.');
+
+  try {
+    const r = await fetch('/api/presencas/escala', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        igrejaId: igrejaIdAtual,
+        titulo,
+        data,
+        descricao: (obs ? obs + ' • ' : '') + 'Escalado por: ' + membroLogado.nome,
+        membrosIds
+      })
+    });
+    if (!r.ok) throw new Error('Erro ao publicar escala');
+    alert('✅ Escala publicada! Os membros já podem confirmar na área deles.');
+    document.getElementById('lidEscalaTitulo').value = '';
+    document.getElementById('lidEscalaObs').value = '';
+    document.querySelectorAll('.chk-lid-escala').forEach(c => c.checked = false);
+    carregarMinhasEscalas();
+  } catch (e) { alert(e.message); }
+}
+
+async function carregarMuralFixoLider() {
+  const div = document.getElementById('listaMuralFixoLider');
+  const val = document.getElementById('selAlvoLideranca')?.value || '';
+  const [tipo, id] = val.split(':');
+  if (!div || !tipo || !id) return;
+
+  try {
+    const url = tipo === 'depto' ? `/api/grupos/mensagens/depto/${id}` : `/api/grupos/mensagens/sector/${id}`;
+    const r = await fetch(url);
+    const msgs = await r.json();
+    const fixos = (Array.isArray(msgs) ? msgs : []).filter(m => String(m.texto || '').startsWith('[📌 AVISO FIXO]'));
+
+    if (!fixos.length) {
+      div.innerHTML = '<p style="color:#94a3b8;font-size:12px;">Nenhum aviso fixo publicado ainda.</p>';
+      return;
+    }
+    div.innerHTML = fixos.slice(-5).reverse().map(m =>
+      `<div style="background:rgba(250,204,21,0.12);border-left:4px solid #facc15;padding:10px 12px;border-radius:8px;font-size:13px;">
+        <strong style="color:#facc15;display:block;">${m.texto}</strong>
+        <small style="color:#94a3b8;">Por ${m.membro?.nome || 'Liderança'} • ${new Date(m.criadoEm).toLocaleDateString('pt-PT')}</small>
+      </div>`
+    ).join('');
+  } catch (e) {}
+}
+
+async function publicarAvisoFixoLider() {
+  const inp = document.getElementById('lidMuralTexto');
+  const txt = inp.value.trim();
+  const val = document.getElementById('selAlvoLideranca')?.value || '';
+  const [tipo, id] = val.split(':');
+  if (!txt || !tipo || !id) return alert('Escreva o aviso primeiro.');
+
+  try {
+    const url = tipo === 'depto' ? `/api/grupos/mensagens/depto/${id}` : `/api/grupos/mensagens/sector/${id}`;
+    await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ membroId: membroLogado.id, texto: '[📌 AVISO FIXO] ' + txt })
+    });
+    inp.value = '';
+    await carregarMuralFixoLider();
+  } catch (e) { alert('Erro ao publicar aviso.'); }
+}
 
 function imprimirCartaoMembro() {
   const cartaoHtml = document.getElementById('cartaoMembroDigital').outerHTML;
