@@ -266,7 +266,7 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
       </div>
     </div>
 
-    <!-- PASTOR -->
+<!-- PASTOR -->
     <div id="section-pastor" class="section">
       <div class="card" id="formPastorCard">
         <h3 id="formPastorTitulo">➕ Adicionar Pastor</h3>
@@ -275,7 +275,15 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
           <div class="field"><label>Cargo</label><input id="pCargo"></div>
           <div class="field"><label>Telefone</label><input id="pTelefone"></div>
           <div class="field"><label>Email</label><input id="pEmail"></div>
-          <div class="field"><label>Senha de Acesso *</label><input type="password" id="pSenha" placeholder="Senha para o painel"></div>
+          <div class="field">
+            <label>Nível de Acesso ao Painel *</label>
+            <select id="pNivelAcesso" onchange="aoMudarNivelPastorSub()">
+              <option value="TITULAR">👑 Titular (Acesso Total: Finanças, Património & Auditoria)</option>
+              <option value="AUXILIAR">📖 Auxiliar Pastoral (Perfil, Oração & Membros — Sem Finanças)</option>
+              <option value="VITRINE">🌐 Apenas Vitrine Pública (Sem Login no Painel)</option>
+            </select>
+          </div>
+          <div class="field" id="boxSenhaPastorSub"><label>Senha de Acesso *</label><input type="password" id="pSenha" placeholder="Senha para o painel"></div>
           <div class="field"><label>Versículo Favorito</label><input id="pVersiculo"></div>
           <div class="field"><label>Foto</label><input type="file" id="pFoto" accept="image/*"></div>
           <div class="field" style="grid-column:1/-1"><label>Biografia</label><textarea id="pBio"></textarea></div>
@@ -1815,16 +1823,28 @@ async function carregarPastores() {
   } catch (e) { document.getElementById('listaPastores').innerHTML = '<div class="empty" style="color:var(--red)">Erro</div>'; }
 }
 
+function aoMudarNivelPastorSub() {
+  const nv = document.getElementById('pNivelAcesso')?.value || 'TITULAR';
+  const box = document.getElementById('boxSenhaPastorSub');
+  if (box) box.style.display = nv === 'VITRINE' ? 'none' : 'block';
+}
+
 async function salvarPastor() {
   const nome = document.getElementById('pNome').value.trim();
   if (!nome) return toast('Nome obrigatório', 'error');
-  
+  const nivel = document.getElementById('pNivelAcesso')?.value || 'TITULAR';
+  let bioLimpa = (document.getElementById('pBio').value || '').replace(/^\[AUXILIAR\]\s*/i, '');
+  if (nivel === 'AUXILIAR') bioLimpa = '[AUXILIAR] ' + bioLimpa;
+
   const payload = {
-    nome, cargo: document.getElementById('pCargo').value, telefone: document.getElementById('pTelefone').value,
-    email: document.getElementById('pEmail').value, 
-    senha: document.getElementById('pSenha').value,
+    nome,
+    cargo: document.getElementById('pCargo').value || (nivel === 'AUXILIAR' ? 'Pastor Auxiliar' : 'Pastor Presidente'),
+    telefone: document.getElementById('pTelefone').value,
+    email: nivel === 'VITRINE' ? '' : document.getElementById('pEmail').value,
+    senha: nivel === 'VITRINE' ? '' : document.getElementById('pSenha').value,
     versiculo: document.getElementById('pVersiculo').value,
-    bio: document.getElementById('pBio').value, conselho: document.getElementById('pConselho').value
+    bio: bioLimpa,
+    conselho: document.getElementById('pConselho').value
   };
 
   try {
@@ -1879,9 +1899,14 @@ async function editarPastor(id) {
     document.getElementById('pCargo').value = p.cargo || '';
     document.getElementById('pTelefone').value = p.telefone || '';
     document.getElementById('pEmail').value = p.email || '';
-    document.getElementById('pSenha').value = ''; // A senha não vem por segurança
+    document.getElementById('pSenha').value = '';
     document.getElementById('pVersiculo').value = p.versiculo || '';
-    document.getElementById('pBio').value = p.bio || '';
+
+    const isAux = /^\[AUXILIAR\]/i.test(p.bio || '') || /auxiliar|vig[aá]rio|coadjutor/i.test(p.cargo || '');
+    const nvSel = !p.email ? 'VITRINE' : (isAux ? 'AUXILIAR' : 'TITULAR');
+    if (document.getElementById('pNivelAcesso')) document.getElementById('pNivelAcesso').value = nvSel;
+    aoMudarNivelPastorSub();
+    document.getElementById('pBio').value = (p.bio || '').replace(/^\[AUXILIAR\]\s*/i, '');
     document.getElementById('pConselho').value = p.conselho || '';
 
     pastorEditandoId = id;

@@ -583,13 +583,25 @@ function mostrarPainel() {
   document.getElementById('brandNome').textContent = igNome;
   const subBrandPas = document.querySelector('#painel .brand p');
   if (subBrandPas) subBrandPas.textContent = (igrejaAtual.nome || 'Líder') + ' • ' + (igrejaAtual.cargo || 'Liderança');
+
+  const bioBruta = igrejaAtual.bio || '';
+  const isAuxiliar = /^\[AUXILIAR\]/i.test(bioBruta) || /auxiliar|vig[aá]rio|coadjutor/i.test(igrejaAtual.cargo || '');
+  igrejaAtual._isAuxiliar = isAuxiliar;
+
   document.getElementById('pNome').value = igrejaAtual.nome || '';
   document.getElementById('pCargo').value = igrejaAtual.cargo || '';
   document.getElementById('pEmail').value = igrejaAtual.email || '';
   document.getElementById('pTelefone').value = igrejaAtual.telefone || '';
-  document.getElementById('pBio').value = igrejaAtual.bio || '';
+  document.getElementById('pBio').value = bioBruta.replace(/^\[AUXILIAR\]\s*/i, '');
   document.getElementById('pVersiculo').value = igrejaAtual.versiculo || '';
   document.getElementById('pConselho').value = igrejaAtual.conselho || '';
+
+  ['tesouraria', 'patrimonio', 'auditoria'].forEach(sec => {
+    const btn = document.querySelector(`.nav-item[onclick*="section('${sec}'"]`);
+    if (btn) btn.style.display = isAuxiliar ? 'none' : 'flex';
+  });
+  const btnExtFin = document.querySelector('#section-relatorios button[onclick*="financeiro"]');
+  if (btnExtFin) btnExtFin.style.display = isAuxiliar ? 'none' : 'flex';
 }
 
 function section(name, btn) {
@@ -1050,7 +1062,7 @@ async function salvarPerfilPastor() {
     cargo: document.getElementById('pCargo').value,
     telefone: document.getElementById('pTelefone').value,
     email: document.getElementById('pEmail').value,
-    bio: document.getElementById('pBio').value,
+    bio: (igrejaAtual._isAuxiliar ? '[AUXILIAR] ' : '') + document.getElementById('pBio').value.replace(/^\[AUXILIAR\]\s*/i, ''),
     versiculo: document.getElementById('pVersiculo').value,
     conselho: document.getElementById('pConselho').value
   };
