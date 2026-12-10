@@ -338,6 +338,7 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
               <option value="">Todos os Módulos</option>
               <option value="TESOURARIA">💰 Tesouraria</option>
               <option value="PATRIMÓNIO">🏛️ Património</option>
+              <option value="SECRETARIA">📝 Secretaria</option>
             </select>
             <button type="button" class="btn btn-outline" onclick="imprimirRelatorioAuditoria()">🖨️ Imprimir Relatório</button>
           </div>
@@ -1269,7 +1270,7 @@ function renderizarAuditoria() {
 
   tbody.innerHTML = filtrados.map(l => {
     const dt = new Date(l.criadoEm).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' });
-    const cor = l.modulo === 'TESOURARIA' ? '#10b981' : '#22d3ee';
+    const cor = l.modulo === 'TESOURARIA' ? '#10b981' : (l.modulo === 'SECRETARIA' ? '#c084fc' : '#22d3ee');
     return '<tr>' +
       '<td style="white-space:nowrap;color:var(--muted);">' + dt + '</td>' +
       '<td><span style="background:rgba(255,255,255,.08);color:' + cor + ';padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800;">' + l.modulo + '</span></td>' +

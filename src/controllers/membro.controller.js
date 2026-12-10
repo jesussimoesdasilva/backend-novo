@@ -4,6 +4,7 @@ const PDFDocument = require('pdfkit');
 const membroService = require("../services/membro.service");
 const https = require('https');
 const { desbloquearConta } = require("../middlewares/seguranca");
+const { registarAuditoria } = require("../middlewares/auditoria");
 
 // ===== FUNÇÕES ORIGINAIS =====
 async function publicRegister(req, res) {
@@ -142,6 +143,7 @@ async function promover(req, res) {
     if (cargo === 'Pastor') role = 'pastor';
     else if (cargo === 'Secretário') role = 'secretario';
     else if (cargo === 'Gestor de Património') role = 'patrimonio';
+    else if (cargo === 'Tesoureiro' || cargo === 'Financeiro') role = 'financeiro';
     const m = await prisma.membro.update({ where: { id: Number(req.params.id) }, data: { cargo, role } });
     res.json(m);
   } catch (err) { res.status(500).json({ message: err.message }); }
@@ -602,6 +604,15 @@ async function editarMembroSecretario(req, res) {
         statusObservacao: statusObservacao !== undefined ? (statusObservacao || null) : undefined
       }
     });
+
+    await registarAuditoria({
+      igrejaId: membro.igrejaId,
+      modulo: "SECRETARIA",
+      acao: statusFinal && statusFinal !== "ATIVO" ? `Estado Alterado (${statusFinal})` : "Ficha / Sacramentos Atualizados",
+      detalhes: `${membro.nome}${statusObservacao ? ' — ' + statusObservacao : ''}`,
+      responsavel: "Secretaria"
+    });
+
     res.json(membro);
   } catch (err) {
     res.status(500).json({ message: err.message });
