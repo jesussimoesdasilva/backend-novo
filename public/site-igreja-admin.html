@@ -310,12 +310,13 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
     <div id="section-departamentos" class="section">
       <div class="grid-2">
         <div class="card">
-          <h3>➕ Novo Grupo/Departamento</h3>
+          <h3 id="tituloFormDepto">➕ Novo Grupo/Departamento</h3>
           <div class="field"><label>Nome *</label><input id="dNome" placeholder="Ex: Escuteiros, PROMAICA, Louvor"></div>
           <div class="field"><label>Ícone (Emoji) — Opcional</label><input id="dIcone" placeholder="🎶"></div>
           <div class="field"><label>Logotipo / Brasão Próprio (Opcional)</label><input type="file" id="dLogoFile" accept="image/*"></div>
           <div class="field"><label>Líder do Departamento</label><select id="dLider"><option value="">A carregar membros...</option></select></div>
           <button class="btn btn-primary" id="btnAddDepto" onclick="adicionarDepartamento()" style="width:100%">Criar Departamento</button>
+          <button class="btn btn-outline" id="btnCancelarDepto" onclick="cancelarEdicaoDepto()" style="width:100%;margin-top:8px;display:none;">Cancelar Edição</button>
         </div>
         <div class="card">
           <h3>🏛️ Grupo/Departamentos</h3>
@@ -1970,6 +1971,7 @@ async function carregarDepartamentos() {
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" style="padding:5px 9px;font-size:11px;" onclick="editarDepto(${d.id})">✏️ Editar</button>
           <label class="btn btn-outline" style="padding:5px 9px;font-size:11px;cursor:pointer;margin:0;" title="Alterar Logotipo do Grupo">
             🖼️ Logo
             <input type="file" accept="image/*" style="display:none;" onchange="alterarLogoDepto(${d.id}, this)">
@@ -2007,9 +2009,37 @@ async function alterarLogoDepto(deptoId, input) {
   } catch (e) { toast(e.message, 'error'); }
 }
 
+let deptoEditandoId = null;
+
+function editarDepto(id) {
+  const d = (deptosListaGlobal || []).find(x => x.id === id);
+  if (!d) return;
+  deptoEditandoId = id;
+  document.getElementById('dNome').value = d.nome || '';
+  const isUrl = d.icone && (d.icone.startsWith('http') || d.icone.startsWith('/'));
+  document.getElementById('dIcone').value = isUrl ? '' : (d.icone || '');
+  document.getElementById('dLider').value = d.liderId || '';
+  document.getElementById('dLogoFile').value = '';
+  document.getElementById('tituloFormDepto').textContent = '✏️ Editar Grupo / Departamento';
+  document.getElementById('btnAddDepto').textContent = '💾 Guardar Alterações';
+  document.getElementById('btnCancelarDepto').style.display = 'block';
+  document.getElementById('dNome').focus();
+}
+
+function cancelarEdicaoDepto() {
+  deptoEditandoId = null;
+  document.getElementById('dNome').value = '';
+  document.getElementById('dIcone').value = '';
+  document.getElementById('dLider').value = '';
+  if (document.getElementById('dLogoFile')) document.getElementById('dLogoFile').value = '';
+  document.getElementById('tituloFormDepto').textContent = isIgrejaCatolicaSub() ? '➕ Novo Grupo / Movimento' : '➕ Novo Grupo/Departamento';
+  document.getElementById('btnAddDepto').textContent = isIgrejaCatolicaSub() ? 'Criar Grupo / Movimento' : 'Criar Departamento';
+  document.getElementById('btnCancelarDepto').style.display = 'none';
+}
+
 async function adicionarDepartamento() {
   const nome = document.getElementById('dNome').value.trim();
-  let icone = document.getElementById('dIcone').value.trim() || '🏛️';
+  const iconeDigitado = document.getElementById('dIcone').value.trim();
   const liderId = document.getElementById('dLider').value;
   if (!nome) return toast('Nome obrigatório', 'error');
 
@@ -2017,6 +2047,9 @@ async function adicionarDepartamento() {
   if (btn) btn.disabled = true;
 
   try {
+    const atual = deptoEditandoId ? (deptosListaGlobal || []).find(x => x.id === deptoEditandoId) : null;
+    let icone = iconeDigitado || (atual ? atual.icone : '🏛️');
+
     const fileInp = document.getElementById('dLogoFile');
     if (fileInp && fileInp.files && fileInp.files[0]) {
       const fd = new FormData();
@@ -2028,16 +2061,16 @@ async function adicionarDepartamento() {
       if (dUp.secure_url) icone = dUp.secure_url;
     }
 
-    const r = await fetch(API + '/departamentos/igreja/' + igrejaAtual.id, {
-      method: 'POST', headers: {'Content-Type':'application/json'}, 
+    const url = deptoEditandoId ? (API + '/departamentos/' + deptoEditandoId) : (API + '/departamentos/igreja/' + igrejaAtual.id);
+    const method = deptoEditandoId ? 'PUT' : 'POST';
+
+    const r = await fetch(url, {
+      method, headers: {'Content-Type':'application/json'}, 
       body: JSON.stringify({ nome, icone, liderId: liderId || null })
     });
-    if (!r.ok) throw new Error('Erro');
-    toast('Grupo / Departamento criado', 'success');
-    document.getElementById('dNome').value = ''; 
-    document.getElementById('dIcone').value = '';
-    document.getElementById('dLider').value = '';
-    if (fileInp) fileInp.value = '';
+    if (!r.ok) throw new Error('Erro ao guardar');
+    toast(deptoEditandoId ? '✅ Grupo / Departamento atualizado!' : '✅ Grupo / Departamento criado!', 'success');
+    cancelarEdicaoDepto();
     carregarDepartamentos();
   } catch (e) { toast(e.message, 'error'); }
   finally { if (btn) btn.disabled = false; }
