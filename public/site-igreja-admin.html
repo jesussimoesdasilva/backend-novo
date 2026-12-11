@@ -326,9 +326,10 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
       
       <div class="card" id="sectorArea" style="display:none;margin-top:20px;border:2px solid var(--gold)">
         <h3 id="sectorTitulo">Sectores do Departamento</h3>
-        <div style="display:flex;gap:10px;margin-bottom:15px">
-          <input id="sNome" placeholder="Nome do novo sector (ex: Vocal)" style="flex:1">
-          <button class="btn btn-primary" onclick="adicionarSector()">➕ Criar Sector</button>
+        <div style="display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap">
+          <input id="sNome" placeholder="Nome do novo sector (ex: Vocal)" style="flex:1;min-width:200px">
+          <button class="btn btn-primary" id="btnAddSector" onclick="adicionarSector()">➕ Criar Sector</button>
+          <button class="btn btn-outline" id="btnCancelarSector" onclick="cancelarEdicaoSector()" style="display:none">Cancelar</button>
         </div>
         <div id="listaSectores" class="empty">Nenhum sector criado.</div>
       </div>
@@ -2124,11 +2125,12 @@ async function carregarSectores() {
           <p style="color:var(--gold2); font-size:13px; margin-top:6px; font-weight:bold;">👥 ${nomes}</p>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
+          <button class="btn btn-outline" style="padding:5px 9px;font-size:11px" onclick="editarSector(${s.id})">✏️</button>
           <select onchange="definirLiderSector(${s.id}, this.value)" style="padding:6px;font-size:12px;width:150px;">
             <option value="">Sem líder</option>
             ${membrosAtivosLista.map(m => `<option value="${m.id}" ${s.liderId === m.id ? 'selected' : ''}>${m.nome}</option>`).join('')}
           </select>
-          <button class="btn btn-danger" style="padding:2px 8px;font-size:10px" onclick="apagarSector(${s.id})">x</button>
+          <button class="btn btn-danger" style="padding:5px 9px;font-size:11px" onclick="apagarSector(${s.id})">🗑️</button>
         </div>
       </div>
     `;
@@ -2136,15 +2138,38 @@ async function carregarSectores() {
   } catch (e) { toast('Erro sectores', 'error'); }
 }
 
+let sectorEditandoId = null;
+
+function editarSector(id) {
+  const s = (sectoresLista || []).find(x => x.id === id);
+  if (!s) return;
+  sectorEditandoId = id;
+  document.getElementById('sNome').value = s.nome || '';
+  document.getElementById('btnAddSector').textContent = '💾 Guardar';
+  document.getElementById('btnCancelarSector').style.display = 'inline-block';
+  document.getElementById('sNome').focus();
+}
+
+function cancelarEdicaoSector() {
+  sectorEditandoId = null;
+  document.getElementById('sNome').value = '';
+  document.getElementById('btnAddSector').textContent = isIgrejaCatolicaSub() ? '➕ Criar Comunidade / Equipa' : '➕ Criar Sector';
+  document.getElementById('btnCancelarSector').style.display = 'none';
+}
+
 async function adicionarSector() {
   const nome = document.getElementById('sNome').value.trim();
   if (!nome || !currentDeptoId) return toast('Preenche o nome', 'error');
   try {
-    const r = await fetch(API + '/sectores/igreja/' + igrejaAtual.id, {
-      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ nome, departamentoId: currentDeptoId })
+    const url = sectorEditandoId ? (API + '/sectores/' + sectorEditandoId) : (API + '/sectores/igreja/' + igrejaAtual.id);
+    const method = sectorEditandoId ? 'PUT' : 'POST';
+    const body = sectorEditandoId ? { nome } : { nome, departamentoId: currentDeptoId };
+    const r = await fetch(url, {
+      method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
     });
-    if (!r.ok) throw new Error('Erro');
-    toast('Sector criado', 'success'); document.getElementById('sNome').value = '';
+    if (!r.ok) throw new Error('Erro ao guardar');
+    toast(sectorEditandoId ? '✅ Atualizado com sucesso!' : '✅ Criado com sucesso!', 'success');
+    cancelarEdicaoSector();
     carregarSectores(); carregarDepartamentos();
   } catch (e) { toast(e.message, 'error'); }
 }
