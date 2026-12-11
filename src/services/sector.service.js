@@ -24,6 +24,17 @@ async function createSector(igrejaId, data) {
   });
 }
 
+async function updateSector(id, data) {
+  const payload = {};
+  if (data.nome !== undefined) payload.nome = String(data.nome).trim();
+  if (data.descricao !== undefined) payload.descricao = data.descricao || null;
+  if (data.liderId !== undefined) payload.liderId = data.liderId ? Number(data.liderId) : null;
+  return await prisma.sector.update({
+    where: { id: Number(id) },
+    data: payload
+  });
+}
+
 async function updateLider(id, membroId) {
   return await prisma.sector.update({
     where: { id: Number(id) },
@@ -62,4 +73,4 @@ async function deleteSector(id) {
   return await prisma.sector.delete({ where: { id: Number(id) } });
 }
 
-module.exports = { listSectores, createSector, updateLider, deleteSector };
+module.exports = { listSectores, createSector, updateSector, updateLider, deleteSector };
