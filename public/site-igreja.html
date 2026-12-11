@@ -2543,9 +2543,13 @@ async function carregar() {
             `;
           }
 
+          const isLogoImg = d.icone && (d.icone.startsWith('http') || d.icone.startsWith('/'));
+          const iconHtml = isLogoImg
+            ? `<div class="depto-card-icon" style="padding:0;overflow:hidden;background:#fff;"><img src="${d.icone}" style="width:100%;height:100%;object-fit:cover;"></div>`
+            : `<div class="depto-card-icon">${d.icone || '🏛️'}</div>`;
           return `
             <div class="depto-card-premium">
-              <div class="depto-card-icon">${d.icone || '🏛️'}</div>
+              ${iconHtml}
               <h4 class="depto-card-title">${d.nome}</h4>
               <p class="depto-card-desc">${d.descricao || (isCatolica ? 'Grupo / Movimento da nossa paróquia.' : 'Departamento da nossa igreja.')}</p>
               

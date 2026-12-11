@@ -297,15 +297,16 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
       <div class="card"><h3>📋 Pastores</h3><div id="listaPastores" class="empty">A carregar...</div></div>
     </div>
 
-    <!-- DEPARTAMENTOS -->
+<!-- DEPARTAMENTOS -->
     <div id="section-departamentos" class="section">
       <div class="grid-2">
         <div class="card">
           <h3>➕ Novo Grupo/Departamento</h3>
-          <div class="field"><label>Nome *</label><input id="dNome" placeholder="Ex: Louvor"></div>
-          <div class="field"><label>Ícone</label><input id="dIcone" placeholder="🎶"></div>
+          <div class="field"><label>Nome *</label><input id="dNome" placeholder="Ex: Escuteiros, PROMAICA, Louvor"></div>
+          <div class="field"><label>Ícone (Emoji) — Opcional</label><input id="dIcone" placeholder="🎶"></div>
+          <div class="field"><label>Logotipo / Brasão Próprio (Opcional)</label><input type="file" id="dLogoFile" accept="image/*"></div>
           <div class="field"><label>Líder do Departamento</label><select id="dLider"><option value="">A carregar membros...</option></select></div>
-          <button class="btn btn-primary" onclick="adicionarDepartamento()" style="width:100%">Criar Departamento</button>
+          <button class="btn btn-primary" id="btnAddDepto" onclick="adicionarDepartamento()" style="width:100%">Criar Departamento</button>
         </div>
         <div class="card">
           <h3>🏛️ Grupo/Departamentos</h3>
@@ -1945,13 +1946,25 @@ async function carregarDepartamentos() {
     const div = document.getElementById('listaDepartamentos');
     if (!lista.length) return div.innerHTML = '<div class="empty">Nenhum departamento.</div>';
     
-    div.innerHTML = lista.map(d => `
+    div.innerHTML = lista.map(d => {
+      const temImg = d.icone && (d.icone.startsWith('http') || d.icone.startsWith('/'));
+      const badgeLogo = temImg
+        ? `<img src="${d.icone}" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1.5px solid var(--gold);background:#fff;flex-shrink:0;">`
+        : `<div style="width:42px;height:42px;border-radius:10px;background:rgba(250,204,21,.15);display:grid;place-items:center;font-size:20px;flex-shrink:0;">${d.icone || '🏛️'}</div>`;
+      return `
       <div class="depto-item" style="display:flex;justify-content:space-between;align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <strong style="color:var(--gold);font-size:16px">${d.icone || '🏛️'} ${d.nome}</strong>
-          <p style="color:var(--muted);font-size:12px;margin-top:4px">${d._count?.sectores || 0} sectores · ${d._count?.membros || 0} membros</p>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${badgeLogo}
+          <div>
+            <strong style="color:var(--gold);font-size:16px">${d.nome}</strong>
+            <p style="color:var(--muted);font-size:12px;margin-top:4px">${d._count?.sectores || 0} sectores · ${d._count?.membros || 0} membros</p>
+          </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label class="btn btn-outline" style="padding:5px 9px;font-size:11px;cursor:pointer;margin:0;" title="Alterar Logotipo do Grupo">
+            🖼️ Logo
+            <input type="file" accept="image/*" style="display:none;" onchange="alterarLogoDepto(${d.id}, this)">
+          </label>
           <select onchange="definirLiderDepto(${d.id}, this.value)" style="padding:5px;font-size:12px;width:150px; border-color:var(--gold);">
             <option value="">Líder: A definir</option>
             ${membrosAtivosLista.map(m => `<option value="${m.id}" ${d.liderId === m.id ? 'selected' : ''}>Líder: ${m.nome}</option>`).join('')}
@@ -1960,27 +1973,65 @@ async function carregarDepartamentos() {
           <button class="btn btn-danger" onclick="apagarDepartamento(${d.id})">🗑️</button>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   } catch (e) { document.getElementById('listaDepartamentos').innerHTML = '<div class="empty" style="color:var(--red)">Erro</div>'; }
+}
+
+async function alterarLogoDepto(deptoId, input) {
+  if (!input.files || !input.files[0]) return;
+  try {
+    toast('A enviar logotipo do grupo...');
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+    fd.append('upload_preset', 'igreja_preset');
+    const cloudUrl = 'https://api.cloudinary' + '.com/v1_1/numjnf4g/image/upload';
+    const rUp = await _fetchOriginalSub(cloudUrl, { method: 'POST', body: fd });
+    const dUp = await rUp.json();
+    if (!dUp.secure_url) throw new Error('Falha ao enviar imagem');
+    await fetch(API + '/departamentos/' + deptoId, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ icone: dUp.secure_url })
+    });
+    toast('✅ Logotipo do grupo atualizado!');
+    carregarDepartamentos();
+  } catch (e) { toast(e.message, 'error'); }
 }
 
 async function adicionarDepartamento() {
   const nome = document.getElementById('dNome').value.trim();
-  const icone = document.getElementById('dIcone').value.trim() || '🏛️';
+  let icone = document.getElementById('dIcone').value.trim() || '🏛️';
   const liderId = document.getElementById('dLider').value;
   if (!nome) return toast('Nome obrigatório', 'error');
+
+  const btn = document.getElementById('btnAddDepto');
+  if (btn) btn.disabled = true;
+
   try {
+    const fileInp = document.getElementById('dLogoFile');
+    if (fileInp && fileInp.files && fileInp.files[0]) {
+      const fd = new FormData();
+      fd.append('file', fileInp.files[0]);
+      fd.append('upload_preset', 'igreja_preset');
+      const cloudUrl = 'https://api.cloudinary' + '.com/v1_1/numjnf4g/image/upload';
+      const rUp = await _fetchOriginalSub(cloudUrl, { method: 'POST', body: fd });
+      const dUp = await rUp.json();
+      if (dUp.secure_url) icone = dUp.secure_url;
+    }
+
     const r = await fetch(API + '/departamentos/igreja/' + igrejaAtual.id, {
       method: 'POST', headers: {'Content-Type':'application/json'}, 
       body: JSON.stringify({ nome, icone, liderId: liderId || null })
     });
     if (!r.ok) throw new Error('Erro');
-    toast('Departamento criado', 'success');
+    toast('Grupo / Departamento criado', 'success');
     document.getElementById('dNome').value = ''; 
     document.getElementById('dIcone').value = '';
     document.getElementById('dLider').value = '';
+    if (fileInp) fileInp.value = '';
     carregarDepartamentos();
   } catch (e) { toast(e.message, 'error'); }
+  finally { if (btn) btn.disabled = false; }
 }
 
 async function definirLiderDepto(deptoId, membroId) {
