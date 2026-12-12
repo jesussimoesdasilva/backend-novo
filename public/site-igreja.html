@@ -892,6 +892,49 @@ footer strong{color:#f2d27c}
   </div>
 </div>
 
+<!-- MODAL OFERTAR PARA AÇÃO SOCIAL -->
+<div class="modal-overlay" id="modalOfertaAcaoSocial">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div><h2 id="titModalAcaoSocial">🤝 Ajudar Nesta Causa</h2><p id="subModalAcaoSocial">A sua oferta transforma vidas</p></div>
+      <button class="close-btn" onclick="fecharModal('modalOfertaAcaoSocial')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="alertaOfertaAS" class="alert"></div>
+      <form id="formOfertaAS" onsubmit="submeterOfertaAcaoSocial(event)">
+        <input type="hidden" id="asCasoId">
+        <input type="hidden" id="asCasoTitulo">
+        <div class="form-grid">
+          <div class="input-group full"><label>O Seu Nome Completo *</label><input id="asDoadorNome" required placeholder="Obrigatório para conferência na Tesouraria"></div>
+          <div class="input-group full" style="background:#fffbeb;border:1px solid #fde68a;padding:10px 12px;border-radius:10px;">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;font-size:13px;color:#92400e;margin:0;">
+              <input type="checkbox" id="asAnonimoCheck" style="width:17px;height:17px;accent-color:#d4a017;">
+              <span>👼 <strong>Prefiro ofertar como Anónimo</strong> (no mural público aparecerá como <em>"Anjos de Deus"</em>)</span>
+            </label>
+          </div>
+          <div class="input-group"><label>Telefone</label><input id="asDoadorTel" placeholder="Opcional"></div>
+          <div class="input-group"><label>Valor da Ajuda (Kz) *</label><input type="number" id="asDoadorValor" required min="1" placeholder="Ex: 10000"></div>
+          <div class="input-group"><label>Método *</label>
+            <select id="asDoadorMetodo" required>
+              <option value="">Selecione</option>
+              <option value="Transferência">Transferência Bancária</option>
+              <option value="Multicaixa">Multicaixa Express</option>
+              <option value="Unitel Money">Unitel Money</option>
+              <option value="PayPay">PayPay AO</option>
+            </select>
+          </div>
+          <div class="input-group"><label>Referência / Talão</label><input id="asDoadorRef" placeholder="Opcional"></div>
+          <div class="input-group full">
+            <label>Comprovativo de Transferência (PDF) *</label>
+            <input type="file" id="asDoadorPdf" accept=".pdf" required style="padding:10px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;">
+          </div>
+        </div>
+        <button type="submit" class="btn-submit" id="btnEnviarOfertaAS" style="background:var(--gold);color:#020617;">🤝 Enviar Oferta de Solidariedade</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL COMPROVATIVO PDF -->
 <div class="modal-overlay" id="modalComprovativo">
   <div class="modal" style="max-width:500px; text-align:center;">
@@ -2293,15 +2336,175 @@ function mudarAbaMidia(tipo) {
 
   const btnV = document.getElementById('btnTabVideos');
   const btnA = document.getElementById('btnTabAudios');
+  const btnS = document.getElementById('btnTabAcaoSocial');
 
-  if (tipo === 'VIDEO') {
-    btnV.className = 'midia-tab-btn active';
-    btnA.className = 'midia-tab-btn';
-  } else {
-    btnA.className = 'midia-tab-btn active';
-    btnV.className = 'midia-tab-btn';
+  if (btnV) btnV.className = tipo === 'VIDEO' ? 'midia-tab-btn active' : 'midia-tab-btn';
+  if (btnA) btnA.className = tipo === 'AUDIO' ? 'midia-tab-btn active' : 'midia-tab-btn';
+  if (btnS) btnS.className = tipo === 'ACAO_SOCIAL' ? 'midia-tab-btn active' : 'midia-tab-btn';
+
+  if (tipo === 'ACAO_SOCIAL') {
+    carregarAcaoSocialPublico();
+    return;
   }
   renderizarMidia();
+}
+
+async function carregarAcaoSocialPublico() {
+  const container = document.getElementById('midiaContainer');
+  const paginacao = document.getElementById('paginacaoMidia');
+  if (!container) return;
+  paginacao.innerHTML = '';
+  container.className = 'grid grid2';
+  container.innerHTML = '<p style="text-align:center;width:100%;color:#64748b;grid-column:1/-1;">A carregar casos de Ação Social...</p>';
+
+  try {
+    const [rDocs, rOfer] = await Promise.all([
+      fetch('/api/documentos/igreja/' + igrejaIdAtual),
+      fetch('/api/ofertas/igreja/' + igrejaIdAtual)
+    ]);
+    const docs = await rDocs.json();
+    const ofertas = await rOfer.json();
+
+    const casos = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'ACAO_SOCIAL');
+    const validadas = (Array.isArray(ofertas) ? ofertas : []).filter(o => o.status === 'VALIDADO');
+
+    if (!casos.length) {
+      container.innerHTML = '<p style="text-align:center;width:100%;color:#64748b;grid-column:1/-1;">Nenhum apelo de Ação Social ativo no momento.</p>';
+      return;
+    }
+
+    container.innerHTML = casos.map(c => {
+      let info = {};
+      try { info = JSON.parse(c.url); } catch (e) {}
+      const prefixo = 'Ação Social #' + c.id + ' -';
+      const doacoesCaso = validadas.filter(o => String(o.finalidade || '').startsWith(prefixo));
+      const arrecadado = doacoesCaso.reduce((s, o) => s + Number(o.valor || 0), 0);
+      const meta = Math.max(1, Number(info.meta || 1));
+      const pct = Math.min(100, Math.round((arrecadado / meta) * 100));
+
+      let mediaHtml = '';
+      if (info.mediaUrl) {
+        const ytId = getYouTubeId(info.mediaUrl);
+        if (ytId) {
+          mediaHtml = `<div style="margin:12px 0;border-radius:12px;overflow:hidden;"><iframe width="100%" height="200" src="https://youtube.com{ytId}" frameborder="0" allowfullscreen></iframe></div>`;
+        } else {
+          mediaHtml = `<div style="margin:12px 0;"><audio controls style="width:100%;height:40px;"><source src="${info.mediaUrl}"></audio></div>`;
+        }
+      }
+
+      const listaDoadoresHtml = doacoesCaso.length
+        ? doacoesCaso.map(d => {
+            const isAnon = String(d.referencia || '').includes('[ANONIMO]');
+            const nomeExibir = isAnon ? '👼 Anjos de Deus' : (d.nomeDoador || 'Irmão(ã)');
+            return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0;">
+              <strong style="color:#071b36;">${nomeExibir}</strong>
+              <span style="color:#059669;font-weight:800;">${Number(d.valor || 0).toLocaleString('pt-AO')} Kz</span>
+            </div>`;
+          }).join('')
+        : '<p style="font-size:12px;color:#94a3b8;font-style:italic;">Seja o primeiro a estender a mão neste caso.</p>';
+
+      const titEsc = JSON.stringify(info.titulo || c.nome).replace(/'/g, '&#39;');
+      return `
+        <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 25px rgba(0,0,0,.08);border-top:5px solid #d4a017;display:flex;flex-direction:column;">
+          ${info.fotoUrl ? `<img src="${info.fotoUrl}" style="width:100%;height:220px;object-fit:cover;">` : ''}
+          <div style="padding:22px;flex:1;display:flex;flex-direction:column;">
+            <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:#b45309;letter-spacing:1px;">🤝 Beneficiário: ${info.beneficiario || '-'}</span>
+            <h4 style="color:#071b36;font-size:20px;margin:4px 0 10px;">${info.titulo || c.nome}</h4>
+            <p style="color:#475569;font-size:14px;line-height:1.55;margin-bottom:10px;">${info.historia || ''}</p>
+            ${mediaHtml}
+
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0 14px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px;">
+                <span style="color:#059669;">Arrecadado: ${arrecadado.toLocaleString('pt-AO')} Kz</span>
+                <span style="color:#071b36;">Meta: ${meta.toLocaleString('pt-AO')} Kz (${pct}%)</span>
+              </div>
+              <div style="width:100%;height:10px;background:#e2e8f0;border-radius:20px;overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#059669,#10b981);"></div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:16px;flex:1;">
+              <strong style="font-size:11.5px;text-transform:uppercase;color:#64748b;display:block;margin-bottom:6px;">💛 Ofertadores Validados (${doacoesCaso.length}):</strong>
+              <div style="max-height:130px;overflow-y:auto;padding-right:4px;">${listaDoadoresHtml}</div>
+            </div>
+
+            <button type="button" class="btn gold" style="width:100%;padding:12px;border-radius:12px;" onclick='abrirModalOfertaAcaoSocial(${c.id}, ${titEsc})'>🤝 Ofertar para este Caso</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = '<p style="text-align:center;color:#dc2626;grid-column:1/-1;">Erro ao carregar Ação Social.</p>';
+  }
+}
+
+function abrirModalOfertaAcaoSocial(casoId, titulo) {
+  document.getElementById('asCasoId').value = casoId;
+  document.getElementById('asCasoTitulo').value = titulo;
+  document.getElementById('titModalAcaoSocial').textContent = '🤝 ' + titulo;
+  document.getElementById('alertaOfertaAS').className = 'alert';
+  if (membroLogado && membroLogado.nome) {
+    document.getElementById('asDoadorNome').value = membroLogado.nome;
+    document.getElementById('asDoadorTel').value = membroLogado.telefone || '';
+  }
+  document.getElementById('modalOfertaAcaoSocial').style.display = 'flex';
+}
+
+async function submeterOfertaAcaoSocial(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btnEnviarOfertaAS');
+  const alerta = document.getElementById('alertaOfertaAS');
+  btn.disabled = true; btn.textContent = '⏳ A enviar comprovativo...';
+  alerta.className = 'alert';
+
+  const casoId = document.getElementById('asCasoId').value;
+  const titulo = document.getElementById('asCasoTitulo').value;
+  const nomeReal = document.getElementById('asDoadorNome').value.trim();
+  const isAnon = document.getElementById('asAnonimoCheck').checked;
+  const telefone = document.getElementById('asDoadorTel').value.trim();
+  const valor = document.getElementById('asDoadorValor').value;
+  const metodo = document.getElementById('asDoadorMetodo').value;
+  const refInput = document.getElementById('asDoadorRef').value.trim();
+  const pdfFile = document.getElementById('asDoadorPdf').files[0];
+
+  try {
+    const fd = new FormData();
+    fd.append('file', pdfFile);
+    fd.append('upload_preset', 'igreja_preset');
+    const cloudRaw = 'https://api.cloudinary' + '.com/v1_1/numjnf4g/raw/upload';
+    const rUp = await fetch(cloudRaw, { method: 'POST', body: fd });
+    const dUp = await rUp.json();
+    if (!dUp.secure_url) throw new Error('Erro ao enviar comprovativo PDF.');
+
+    const referenciaFinal = (isAnon ? '[ANONIMO] ' : '') + refInput;
+    const finalidadeFinal = 'Ação Social #' + casoId + ' - ' + titulo;
+
+    const r = await fetch('/api/ofertas/igreja/' + igrejaIdAtual, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        membroId: membroLogado ? membroLogado.id : null,
+        nomeDoador: nomeReal,
+        telefone,
+        valor,
+        finalidade: finalidadeFinal,
+        metodo,
+        referencia: referenciaFinal,
+        comprovativoUrl: dUp.secure_url
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message || 'Erro ao registar oferta');
+
+    alerta.className = 'alert success';
+    alerta.innerHTML = '✅ Oferta enviada para validação do Subadmin! Código: <strong>' + d.oferta.codigo + '</strong>';
+    document.getElementById('formOfertaAS').reset();
+  } catch (err) {
+    alerta.className = 'alert error';
+    alerta.textContent = '❌ ' + err.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '🤝 Enviar Oferta de Solidariedade';
+  }
 }
 
 function renderizarMidia() {
@@ -2716,9 +2919,10 @@ async function carregar() {
           <h3>🎬 <span>Mídia</span> da Igreja</h3>
         </div>
         <div id="liveBanner" class="live-banner" style="display:none;"></div>
-        <div class="midia-tabs">
+        <div class="midia-tabs" style="flex-wrap:wrap;">
           <button id="btnTabVideos" class="midia-tab-btn active" onclick="mudarAbaMidia('VIDEO')">🎬 Vídeos</button>
           <button id="btnTabAudios" class="midia-tab-btn" onclick="mudarAbaMidia('AUDIO')">🎧 Áudios</button>
+          <button id="btnTabAcaoSocial" class="midia-tab-btn" onclick="mudarAbaMidia('ACAO_SOCIAL')">🤝 Ação Social (Podcast)</button>
         </div>
         <div class="midia-search-wrapper">
           <input type="text" id="inputBuscaMidia" class="midia-search" placeholder="🔍 Pesquisar mídia por título..." oninput="pesquisarMidia(this.value)">

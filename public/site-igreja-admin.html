@@ -625,6 +625,26 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
         <h3>📋 Mídia Publicada</h3>
         <div id="listaMidiaAdmin" class="empty">A carregar...</div>
       </div>
+
+      <!-- BLOCO PODCAST / AÇÃO SOCIAL (CASOS DE NECESSITADOS) -->
+      <div class="card" style="border:2px solid var(--gold);">
+        <h3>🤝 Podcast / Ação Social (Expor Caso Real de Necessidade)</h3>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:14px;">Publique casos reais validados pela igreja com foto, áudio/vídeo podcast e meta de ajuda. Os fiéis ofertam e acompanham a transparência no site.</p>
+        <div class="grid-2">
+          <div class="field"><label>Título da Campanha *</label><input id="asTitulo" placeholder="Ex: Ajuda Médica para o Irmão José"></div>
+          <div class="field"><label>Nome do Necessitado / Família *</label><input id="asBeneficiario" placeholder="Ex: Família Tchissola"></div>
+          <div class="field"><label>Meta Necessária (Kz) *</label><input type="number" id="asMeta" min="1" placeholder="Ex: 150000"></div>
+          <div class="field"><label>Foto Real do Caso *</label><input type="file" id="asFoto" accept="image/*"></div>
+          <div class="field"><label>Áudio / Vídeo Podcast (Opcional — Ficheiro)</label><input type="file" id="asMediaFile" accept="audio/*,video/*"></div>
+          <div class="field"><label>Ou Link YouTube do Podcast (Opcional)</label><input id="asMediaUrl" placeholder="https://youtube.com..."></div>
+          <div class="field" style="grid-column:1/-1"><label>Relato / Necessidade Detalhada *</label><textarea id="asHistoria" placeholder="Explique a situação real e como a oferta será aplicada..."></textarea></div>
+          <div class="field" style="grid-column:1/-1"><button type="button" class="btn btn-primary" id="btnSalvarAcaoSocial" onclick="criarCasoAcaoSocial()" style="width:100%">🤝 Publicar Caso no Podcast / Ação Social</button></div>
+        </div>
+        <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:15px;">
+          <h4 style="color:var(--gold);margin-bottom:10px;">📋 Campanhas Publicadas</h4>
+          <div id="listaAcaoSocialAdmin" class="empty">A carregar...</div>
+        </div>
+      </div>
     </div>
 
     <!-- PATRIMÓNIO -->
@@ -1036,7 +1056,7 @@ function section(name, btn) {
     document.getElementById('listaMensagensModeracao').innerHTML = '<div class="empty">Nenhuma mensagem carregada.</div>';
     carregarDepartamentos();
   }
-  if (name === 'midia') { carregarMidiaAdmin(); carregarEstadoLive(); }
+  if (name === 'midia') { carregarMidiaAdmin(); carregarEstadoLive(); carregarAcaoSocialAdmin(); }
   if (name === 'patrimonio') { cancelarEdicaoPat(); carregarPatrimonioAdmin(); }
 }
 
@@ -2939,14 +2959,108 @@ async function carregarMidiaAdmin() {
   } catch (e) { div.innerHTML = '<div class="empty" style="color:red">Erro ao carregar.</div>'; }
 }
 
-async function apagarMidia(id) {
-  if (!confirm('Apagar esta mídia?')) return;
+async function criarCasoAcaoSocial() {
+  const titulo = document.getElementById('asTitulo').value.trim();
+  const beneficiario = document.getElementById('asBeneficiario').value.trim();
+  const meta = Number(document.getElementById('asMeta').value || 0);
+  const historia = document.getElementById('asHistoria').value.trim();
+  const fotoFile = document.getElementById('asFoto').files[0];
+  const mediaFile = document.getElementById('asMediaFile').files[0];
+  let mediaUrl = document.getElementById('asMediaUrl').value.trim();
+
+  if (!titulo || !beneficiario || !meta || !historia) return toast('Preencha título, beneficiário, meta e relato!', 'error');
+  if (!fotoFile) return toast('A foto real do caso é obrigatória para transparência!', 'error');
+
+  const btn = document.getElementById('btnSalvarAcaoSocial');
+  btn.disabled = true; btn.textContent = '⏳ A publicar caso...';
+
   try {
-    await fetch(API + '/midia/' + id, { method: 'DELETE' });
-    toast('Apagado', 'success');
-    carregarMidiaAdmin();
-  } catch (e) { toast('Erro ao apagar', 'error'); }
+    const cloudImg = 'https://api.cloudinary' + '.com/v1_1/numjnf4g/image/upload';
+    const cloudAuto = 'https://api.cloudinary' + '.com/v1_1/numjnf4g/auto/upload';
+
+    const fdFoto = new FormData();
+    fdFoto.append('file', fotoFile);
+    fdFoto.append('upload_preset', 'igreja_preset');
+    const rFoto = await _fetchOriginalSub(cloudImg, { method: 'POST', body: fdFoto });
+    const dFoto = await rFoto.json();
+    if (!dFoto.secure_url) throw new Error('Erro ao enviar foto');
+
+    if (mediaFile) {
+      const fdMed = new FormData();
+      fdMed.append('file', mediaFile);
+      fdMed.append('upload_preset', 'igreja_preset');
+      const rMed = await _fetchOriginalSub(cloudAuto, { method: 'POST', body: fdMed });
+      const dMed = await rMed.json();
+      if (dMed.secure_url) mediaUrl = dMed.secure_url;
+    }
+
+    const payloadDados = {
+      titulo,
+      beneficiario,
+      meta,
+      historia,
+      fotoUrl: dFoto.secure_url,
+      mediaUrl: mediaUrl || '',
+      isArquivo: Boolean(mediaFile),
+      ativa: true
+    };
+
+    const r = await fetch(API + '/documentos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        igrejaId: igrejaAtual.id,
+        nome: titulo,
+        tipo: 'ACAO_SOCIAL',
+        url: JSON.stringify(payloadDados)
+      })
+    });
+    if (!r.ok) throw new Error('Erro ao guardar campanha');
+
+    toast('✅ Caso de Ação Social publicado!');
+    ['asTitulo', 'asBeneficiario', 'asMeta', 'asHistoria', 'asMediaUrl', 'asFoto', 'asMediaFile'].forEach(id => {
+      if (document.getElementById(id)) document.getElementById(id).value = '';
+    });
+    carregarAcaoSocialAdmin();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = '🤝 Publicar Caso no Podcast / Ação Social'; }
 }
+
+async function carregarAcaoSocialAdmin() {
+  const div = document.getElementById('listaAcaoSocialAdmin');
+  if (!div) return;
+  try {
+    const r = await fetch(API + '/documentos/igreja/' + igrejaAtual.id);
+    const docs = await r.json();
+    const casos = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'ACAO_SOCIAL');
+    if (!casos.length) { div.innerHTML = '<div class="empty">Nenhuma campanha de Ação Social criada.</div>'; return; }
+
+    div.innerHTML = casos.map(c => {
+      let info = {};
+      try { info = JSON.parse(c.url); } catch (e) {}
+      return `
+        <div class="depto-item" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${info.fotoUrl ? `<img src="${info.fotoUrl}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;border:1.5px solid var(--gold);">` : ''}
+            <div>
+              <strong style="color:var(--gold);font-size:15px;">${info.titulo || c.nome}</strong>
+              <p style="color:var(--muted);font-size:12px;">Beneficiário: <strong>${info.beneficiario || '-'}</strong> • Meta: <strong>${Number(info.meta || 0).toLocaleString('pt-AO')} Kz</strong></p>
+            </div>
+          </div>
+          <button class="btn btn-danger" onclick="apagarCasoAcaoSocial(${c.id})">🗑️ Remover</button>
+        </div>
+      `;
+    }).join('');
+  } catch (e) { div.innerHTML = '<div class="empty">Erro ao carregar.</div>'; }
+}
+
+async function apagarCasoAcaoSocial(id) {
+  if (!confirm('Remover esta campanha de Ação Social?')) return;
+  await fetch(API + '/documentos/' + id, { method: 'DELETE' });
+  toast('Campanha removida!');
+  carregarAcaoSocialAdmin();
+}
+
 async function mudarDepartamentoMembro(membroId, departamentoId) {
   try {
     const r = await fetch(API + '/membros/' + membroId + '/departamento', {
