@@ -4710,7 +4710,9 @@ async function carregarEnquetesComunidade() {
   try {
     const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
     const docs = await r.json();
-    const enquetes = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'ENQUETE');
+    const lista = Array.isArray(docs) ? docs : [];
+    const enquetes = lista.filter(d => d.tipo === 'ENQUETE');
+    const votosDocs = lista.filter(d => d.tipo === 'VOTO_ENQUETE');
     if (!enquetes.length) { box.innerHTML = ''; return; }
 
     box.innerHTML = `
@@ -4719,27 +4721,35 @@ async function carregarEnquetesComunidade() {
         ${enquetes.map(eq => {
           let dados = { pergunta: eq.nome, opcoes: [] };
           try { dados = JSON.parse(eq.url); } catch (e) {}
-          const totalVotos = (dados.opcoes || []).reduce((s, o) => s + Number(o.votos || 0), 0);
+
+          const votosDesta = votosDocs.filter(v => String(v.nome) === 'VOTO_' + eq.id);
+          const opcoesComContagem = (dados.opcoes || []).map((op, idx) => {
+            const qtdExtras = votosDesta.filter(v => String(v.url) === String(idx)).length;
+            return { texto: op.texto, votos: Number(op.votos || 0) + qtdExtras };
+          });
+
+          const totalVotos = opcoesComContagem.reduce((s, o) => s + o.votos, 0);
           const jaVotou = localStorage.getItem('voto_enquete_' + eq.id);
 
           return `
             <div style="background:#fff;border:2px solid #d4a017;border-radius:18px;padding:20px;box-shadow:0 6px 20px rgba(0,0,0,.06);">
               <strong style="color:#071b36;font-size:16px;display:block;margin-bottom:14px;">🗳️ ${dados.pergunta || eq.nome}</strong>
+              <div id="avisoEnquete_${eq.id}" style="display:none;background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
               <div style="display:flex;flex-direction:column;gap:8px;">
-                ${(dados.opcoes || []).map((op, idx) => {
-                  const pct = totalVotos > 0 ? Math.round((Number(op.votos || 0) / totalVotos) * 100) : 0;
+                ${opcoesComContagem.map((op, idx) => {
+                  const pct = totalVotos > 0 ? Math.round((op.votos / totalVotos) * 100) : 0;
                   return `
-                    <button type="button" onclick="votarEnquete(${eq.id}, ${idx})" style="position:relative;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid ${jaVotou == idx ? '#059669' : '#cbd5e1'};background:#f8fafc;overflow:hidden;">
-                      <div style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:rgba(212,160,23,0.22);z-index:0;"></div>
+                    <button type="button" onclick="votarEnquete(${eq.id}, ${idx})" style="position:relative;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid ${jaVotou == idx ? '#059669' : '#cbd5e1'};background:#f8fafc;overflow:hidden;transition:.2s;">
+                      <div style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:rgba(212,160,23,0.25);z-index:0;transition:width .4s;"></div>
                       <div style="position:relative;z-index:1;display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#0f172a;">
-                        <span>${op.texto}</span>
-                        <span style="color:#b45309;">${pct}% (${op.votos || 0})</span>
+                        <span>${jaVotou == idx ? '✅ ' : ''}${op.texto}</span>
+                        <span style="color:#b45309;">${pct}% (${op.votos})</span>
                       </div>
                     </button>
                   `;
                 }).join('')}
               </div>
-              <small style="display:block;margin-top:10px;color:#64748b;font-size:11px;">Total: ${totalVotos} voto(s) • Clique numa opção para participar</small>
+              <small style="display:block;margin-top:10px;color:#64748b;font-size:11px;">Total: ${totalVotos} voto(s) • ${jaVotou !== null ? 'Obrigado pela tua participação!' : 'Clique numa opção para participar'}</small>
             </div>
           `;
         }).join('')}
@@ -4749,24 +4759,29 @@ async function carregarEnquetesComunidade() {
 }
 
 async function votarEnquete(docId, idxOpcao) {
+  const avisoBox = document.getElementById('avisoEnquete_' + docId);
   if (localStorage.getItem('voto_enquete_' + docId) !== null) {
-    return alert('Já registaste o teu voto nesta enquete!');
+    if (avisoBox) {
+      avisoBox.textContent = '✅ Já registaste o teu voto nesta sondagem!';
+      avisoBox.style.display = 'block';
+      setTimeout(() => { avisoBox.style.display = 'none'; }, 3500);
+    }
+    return;
   }
   try {
-    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
-    const docs = await r.json();
-    const eq = docs.find(d => d.id === docId);
-    if (!eq) return;
-    const dados = JSON.parse(eq.url);
-    dados.opcoes[idxOpcao].votos = Number(dados.opcoes[idxOpcao].votos || 0) + 1;
-
-    await fetch('/api/documentos/' + docId, {
-      method: 'PUT',
+    const r = await fetch('/api/documentos', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: JSON.stringify(dados) })
+      body: JSON.stringify({
+        igrejaId: igrejaIdAtual,
+        nome: 'VOTO_' + docId,
+        tipo: 'VOTO_ENQUETE',
+        url: String(idxOpcao)
+      })
     });
+    if (!r.ok) throw new Error('Erro ao votar');
     localStorage.setItem('voto_enquete_' + docId, String(idxOpcao));
-    carregarEnquetesComunidade();
+    await carregarEnquetesComunidade();
   } catch (e) {}
 }
 
