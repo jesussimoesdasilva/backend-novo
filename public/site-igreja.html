@@ -553,6 +553,7 @@ footer strong{color:#f2d27c}
       <button class="btn gold" onclick="scrollToId('agenda')">📅 Ver Programação</button>
       <button class="btn gold" onclick="scrollToId('ofertas')">💰 Ofertas</button>
       <button class="btn gold" onclick="abrirBiblia()">📖 Bíblia</button>
+      <button class="btn gold" onclick="abrirPaoDiario()">🌅 Pão Diário</button>
     </div>
   </div>
 </section>
@@ -946,6 +947,34 @@ footer strong{color:#f2d27c}
       <p style="font-size:16px; color:#334155; margin-bottom:20px;">Obrigado pela sua fidelidade. Pode descarregar o comprovativo em PDF com o logotipo da igreja.</p>
       <button class="btn btn-submit" onclick="gerarPDFComprovativo()" style="background:var(--green);">📄 Descarregar Comprovativo (PDF)</button>
       <button class="btn btn-outline" onclick="fecharModal('modalComprovativo')" style="margin-top:10px; width:100%;">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PÃO DIÁRIO / LITURGIA DO DIA -->
+<div class="modal-overlay" id="modalPaoDiario">
+  <div class="modal modal-premium" style="max-width:560px;">
+    <div class="modal-header">
+      <div>
+        <h2 style="color:var(--gold);">🌅 Pão Diário</h2>
+        <p id="paoDiarioData" style="color:#bfdbfe;font-size:12px;">Palavra de fé para hoje</p>
+      </div>
+      <button class="close-btn" onclick="fecharModal('modalPaoDiario')">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div style="background:rgba(2,6,23,.75);border:1.5px solid #d4a017;border-radius:16px;padding:24px;margin-bottom:18px;">
+        <span style="font-size:34px;display:block;margin-bottom:10px;">📖</span>
+        <p id="paoDiarioVersiculo" style="font-family:Georgia,serif;font-style:italic;font-size:19px;line-height:1.65;color:#fff;margin-bottom:12px;"></p>
+        <strong id="paoDiarioRef" style="color:#facc15;font-size:14px;letter-spacing:1px;"></strong>
+      </div>
+      <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:16px;margin-bottom:20px;text-align:left;">
+        <strong style="color:#38bdf8;font-size:12px;text-transform:uppercase;display:block;margin-bottom:6px;">💡 Reflexão para o Dia:</strong>
+        <p id="paoDiarioReflexao" style="color:#e2e8f0;font-size:14px;line-height:1.6;margin:0;"></p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a id="btnZapPaoDiario" href="#" target="_blank" class="btn green" style="flex:1;text-decoration:none;padding:13px;border-radius:12px;">📲 Partilhar no WhatsApp</a>
+        <button type="button" class="btn outline" onclick="fecharModal('modalPaoDiario')" style="padding:13px 18px;border-radius:12px;">Fechar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2196,6 +2225,8 @@ async function enviarMensagemChat() {
 // ===== ORAÇÃO E TESTEMUNHOS =====
 function mudarAbaOracao(tipo) {
   document.getElementById('tipoOracao').value = tipo;
+  const boxPub = document.getElementById('boxCheckOracaoPublica');
+  if (boxPub) boxPub.style.display = tipo === 'PEDIDO' ? 'block' : 'none';
   const btnP = document.getElementById('btnTabPedido');
   const btnT = document.getElementById('btnTabTestemunho');
   const label = document.getElementById('labelOracao');
@@ -2232,8 +2263,21 @@ async function submeterOracao(e) {
     });
     if (!r.ok) throw new Error('Erro ao enviar');
     
+    if (tipo === 'PEDIDO' && document.getElementById('orPublicoCheck')?.checked) {
+      await fetch('/api/documentos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          igrejaId: igrejaIdAtual,
+          nome: name || 'Irmão(ã) da Comunidade',
+          tipo: 'ORACAO_PUBLICA',
+          url: JSON.stringify({ texto: message, orando: 1, criadoEm: new Date().toISOString() })
+        })
+      });
+      carregarMuralIntercessao();
+    }
     alerta.className = "alert success";
-    alerta.textContent = tipo === 'PEDIDO' ? "✅ Pedido recebido! A liderança estará a orar por si." : "✅ Testemunho enviado! Aguarda aprovação do Pastor.";
+    alerta.textContent = tipo === 'PEDIDO' ? "✅ Pedido recebido! A igreja já está a orar consigo." : "✅ Testemunho enviado! Aguarda aprovação do Pastor.";
     document.getElementById('orMensagem').value = '';
   } catch (err) {
     alerta.className = "alert error"; alerta.textContent = "❌ " + err.message;
@@ -2386,7 +2430,8 @@ async function carregarAcaoSocialPublico() {
       if (info.mediaUrl) {
         const ytId = getYouTubeId(info.mediaUrl);
         if (ytId) {
-          mediaHtml = `<div style="margin:12px 0;border-radius:12px;overflow:hidden;"><iframe width="100%" height="200" src="https://youtube.com{ytId}" frameborder="0" allowfullscreen></iframe></div>`;
+          const ytEmbedHost = 'https://www.youtube' + '.com/embed/';
+          mediaHtml = '<div style="margin:12px 0;border-radius:12px;overflow:hidden;"><iframe width="100%" height="200" src="' + ytEmbedHost + ytId + '" frameborder="0" allowfullscreen></iframe></div>';
         } else {
           mediaHtml = `<div style="margin:12px 0;"><audio controls style="width:100%;height:40px;"><source src="${info.mediaUrl}"></audio></div>`;
         }
@@ -2909,6 +2954,7 @@ async function carregar() {
       <!-- 4. AGENDA -->
       <section id="agenda">
         <h3 style="text-align:center;color:#071b36;margin-bottom:18px">Agenda e <span style="color:#d7ad4b">Eventos</span></h3>
+        <div id="boxHorariosFixosIgreja" style="margin-bottom:24px;"></div>
         <div id="boxDatasEspeciaisCristas" style="margin-bottom:28px;"></div>
         <div class="evento-grid">${htmlEventos}</div>
       </section>
@@ -2931,11 +2977,12 @@ async function carregar() {
         <div id="paginacaoMidia" class="midia-paginacao"></div>
       </section>
 
-      <!-- 6. AVISOS -->
+      <!-- 6. AVISOS & ENQUETES -->
       <section id="avisos">
         <h3 style="text-align:center;color:#071b36;margin-bottom:30px">Avisos <span style="color:#d7ad4b">da Igreja</span></h3>
         <div id="avisosContainer" class="avisos-container"></div>
         <div id="paginacaoAvisos" class="paginacao"></div>
+        <div id="boxEnquetesComunidade" style="margin-top:28px;"></div>
       </section>
 
       <!-- 7. OFERTAS -->
@@ -2956,10 +3003,20 @@ async function carregar() {
             <div class="input-group full" style="margin-bottom:15px"><label>Nome (Opcional)</label><input id="orNome" placeholder="O seu nome"></div>
             <div class="input-group full" style="margin-bottom:15px"><label>Contacto (Opcional)</label><input id="orContacto" placeholder="Telefone ou email"></div>
             <div class="input-group full" style="margin-bottom:15px"><label id="labelOracao">O seu Pedido *</label><textarea id="orMensagem" required placeholder="Escreva aqui..." style="min-height:100px"></textarea></div>
+            <div id="boxCheckOracaoPublica" style="background:#fffbeb;border:1px solid #fde68a;padding:10px 12px;border-radius:10px;margin-bottom:15px;">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:#92400e;margin:0;text-transform:none;">
+                <input type="checkbox" id="orPublicoCheck" checked style="width:17px;height:17px;accent-color:#d4a017;">
+                <span>🕯️ <strong>Partilhar no Mural de Intercessão</strong> para os irmãos orarem por mim</span>
+              </label>
+            </div>
             <button type="submit" class="btn-submit" id="btnEnviarOracao" style="background:var(--gold);color:#020617">🙏 ENVIAR PEDIDO</button>
           </form>
         </div>
-        <div id="muralTestemunhos" style="margin-top:40px;display:none">
+        <div id="muralIntercessao" style="margin-top:34px;display:none">
+          <h4 style="text-align:center;color:#071b36;margin-bottom:16px">🕯️ Mural de Intercessão ("Estou a Orar por Ti")</h4>
+          <div id="listaIntercessao" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px"></div>
+        </div>
+        <div id="muralTestemunhos" style="margin-top:34px;display:none">
           <h4 style="text-align:center;color:var(--gold);margin-bottom:20px">✨ Mural de Testemunhos</h4>
           <div id="listaTestemunhos" style="display:grid;gap:15px"></div>
         </div>
@@ -3045,7 +3102,10 @@ async function carregar() {
     carregarTestemunhos();
     iniciarCarrosselAniversariantes(igreja); 
     renderizarDatasEspeciaisCristas(isCatolica);
-    
+    carregarHorariosFixosSite();
+    carregarEnquetesComunidade();
+    carregarMuralIntercessao();
+
     // Iniciar Módulo de Mídia
     carregarLive();
     carregarMidia();
@@ -4583,6 +4643,178 @@ function renderizarDatasEspeciaisCristas(isCat) {
       </div>
     </div>
   `;
+}
+
+const PAES_DIARIOS = [
+  { ref: "Salmos 23:1", txt: "O Senhor é o meu pastor; nada me faltará.", refl: "Quando entregamos a direção da nossa família a Deus, Ele supre cada necessidade no tempo certo." },
+  { ref: "Filipenses 4:13", txt: "Posso todas as coisas naquele que me fortalece.", refl: "As lutas de hoje não são maiores do que a graça de Cristo que habita em ti." },
+  { ref: "Josué 1:9", txt: "Esforça-te e tem bom ânimo; não pasmes, nem te espantes, porque o Senhor, teu Deus, é contigo por onde quer que andares.", refl: "Avança com fé nos teus projetos e trabalho: Deus caminha à tua frente." },
+  { ref: "Salmos 91:1-2", txt: "Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará.", refl: "A verdadeira segurança do teu lar está na presença constante de Deus." },
+  { ref: "Jeremias 29:11", txt: "Porque eu bem sei os pensamentos que tenho a vosso respeito, diz o Senhor; pensamentos de paz e não de mal, para vos dar o fim que esperais.", refl: "Confia nos planos do Senhor mesmo quando ainda não vês o caminho completo." },
+  { ref: "Mateus 11:28", txt: "Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei.", refl: "Entrega hoje toda a ansiedade nas mãos de Jesus e recebe paz." },
+  { ref: "Romanos 8:28", txt: "Sabemos que todas as coisas contribuem juntamente para o bem daqueles que amam a Deus.", refl: "Até os dias difíceis são transformados por Deus em testemunho de vitória." },
+  { ref: "Provérbios 3:5-6", txt: "Confia no Senhor de todo o teu coração e não te estribes no teu próprio entendimento.", refl: "Coloca Deus no centro das tuas decisões e Ele endireitará as tuas veredas." },
+  { ref: "Isaías 41:10", txt: "Não temas, porque eu sou contigo; não te assombres, porque eu sou o teu Deus; eu te fortaleço, e te ajudo.", refl: "Nunca estás sozinho: o Senhor sustenta-te com a Sua mão fiel." },
+  { ref: "Salmos 121:1-2", txt: "Elevo os meus olhos para os montes: de onde me virá o socorro? O meu socorro vem do Senhor, que fez o céu e a terra.", refl: "Olha para o alto com esperança; o Criador cuida de ti e da tua casa." },
+  { ref: "1 Coríntios 16:14", txt: "Todas as vossas coisas sejam feitas com amor.", refl: "Que cada palavra e gesto de hoje reflitam o amor de Cristo na comunidade." },
+  { ref: "Salmos 37:5", txt: "Entrega o teu caminho ao Senhor; confia nele, e ele tudo fará.", refl: "Descansa em Deus depois de fazeres a tua parte com dedicação e fé." }
+];
+
+function abrirPaoDiario() {
+  const hoje = new Date();
+  const diaAno = Math.floor((hoje - new Date(hoje.getFullYear(), 0, 0)) / 86400000);
+  const pao = PAES_DIARIOS[diaAno % PAES_DIARIOS.length];
+  const nomeIg = document.getElementById('igrejaNome')?.textContent || 'Nossa Igreja';
+
+  document.getElementById('paoDiarioData').textContent = hoje.toLocaleDateString('pt-PT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  document.getElementById('paoDiarioVersiculo').textContent = '“' + pao.txt + '”';
+  document.getElementById('paoDiarioRef').textContent = '— ' + pao.ref;
+  document.getElementById('paoDiarioReflexao').textContent = pao.refl;
+
+  const waBase = 'https://' + 'wa.me/?text=';
+  const msg = `🌅 *Pão Diário — ${nomeIg}*\n\n“${pao.txt}” (*${pao.ref}*)\n\n💡 _${pao.refl}_\n\n⛪ Acompanhe a nossa igreja: ${window.location.href}`;
+  document.getElementById('btnZapPaoDiario').href = waBase + encodeURIComponent(msg);
+  document.getElementById('modalPaoDiario').style.display = 'flex';
+}
+
+async function carregarHorariosFixosSite() {
+  const box = document.getElementById('boxHorariosFixosIgreja');
+  if (!box) return;
+  try {
+    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
+    const docs = await r.json();
+    const docHor = (Array.isArray(docs) ? docs : []).find(d => d.tipo === 'HORARIOS_FIXOS');
+    if (!docHor) return;
+    const itens = JSON.parse(docHor.url || '[]');
+    if (!itens.length) return;
+
+    box.innerHTML = `
+      <div style="background:#fff;border:2px solid #071b36;border-left:6px solid #d4a017;border-radius:18px;padding:18px 22px;box-shadow:0 6px 20px rgba(0,0,0,.06);">
+        <strong style="color:#071b36;font-size:15px;display:block;margin-bottom:12px;">🕒 Horários Fixos de Celebrações & Atendimento</strong>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          ${itens.map(h => `
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+              <strong style="color:#b45309;font-size:12px;text-transform:uppercase;display:block;">${h.dia}</strong>
+              <span style="color:#071b36;font-weight:800;font-size:14px;">${h.atividade}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } catch (e) {}
+}
+
+async function carregarEnquetesComunidade() {
+  const box = document.getElementById('boxEnquetesComunidade');
+  if (!box) return;
+  try {
+    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
+    const docs = await r.json();
+    const enquetes = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'ENQUETE');
+    if (!enquetes.length) { box.innerHTML = ''; return; }
+
+    box.innerHTML = `
+      <h4 style="text-align:center;color:#071b36;margin-bottom:16px;">📊 Sondagem / Enquete da Comunidade</h4>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;">
+        ${enquetes.map(eq => {
+          let dados = { pergunta: eq.nome, opcoes: [] };
+          try { dados = JSON.parse(eq.url); } catch (e) {}
+          const totalVotos = (dados.opcoes || []).reduce((s, o) => s + Number(o.votos || 0), 0);
+          const jaVotou = localStorage.getItem('voto_enquete_' + eq.id);
+
+          return `
+            <div style="background:#fff;border:2px solid #d4a017;border-radius:18px;padding:20px;box-shadow:0 6px 20px rgba(0,0,0,.06);">
+              <strong style="color:#071b36;font-size:16px;display:block;margin-bottom:14px;">🗳️ ${dados.pergunta || eq.nome}</strong>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${(dados.opcoes || []).map((op, idx) => {
+                  const pct = totalVotos > 0 ? Math.round((Number(op.votos || 0) / totalVotos) * 100) : 0;
+                  return `
+                    <button type="button" onclick="votarEnquete(${eq.id}, ${idx})" style="position:relative;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid ${jaVotou == idx ? '#059669' : '#cbd5e1'};background:#f8fafc;overflow:hidden;">
+                      <div style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:rgba(212,160,23,0.22);z-index:0;"></div>
+                      <div style="position:relative;z-index:1;display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#0f172a;">
+                        <span>${op.texto}</span>
+                        <span style="color:#b45309;">${pct}% (${op.votos || 0})</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <small style="display:block;margin-top:10px;color:#64748b;font-size:11px;">Total: ${totalVotos} voto(s) • Clique numa opção para participar</small>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } catch (e) {}
+}
+
+async function votarEnquete(docId, idxOpcao) {
+  if (localStorage.getItem('voto_enquete_' + docId) !== null) {
+    return alert('Já registaste o teu voto nesta enquete!');
+  }
+  try {
+    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
+    const docs = await r.json();
+    const eq = docs.find(d => d.id === docId);
+    if (!eq) return;
+    const dados = JSON.parse(eq.url);
+    dados.opcoes[idxOpcao].votos = Number(dados.opcoes[idxOpcao].votos || 0) + 1;
+
+    await fetch('/api/documentos/' + docId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: JSON.stringify(dados) })
+    });
+    localStorage.setItem('voto_enquete_' + docId, String(idxOpcao));
+    carregarEnquetesComunidade();
+  } catch (e) {}
+}
+
+async function carregarMuralIntercessao() {
+  const mural = document.getElementById('muralIntercessao');
+  const lista = document.getElementById('listaIntercessao');
+  if (!mural || !lista) return;
+  try {
+    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
+    const docs = await r.json();
+    const pedidos = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'ORACAO_PUBLICA').slice(-6).reverse();
+    if (!pedidos.length) { mural.style.display = 'none'; return; }
+
+    mural.style.display = 'block';
+    lista.innerHTML = pedidos.map(p => {
+      let info = { texto: '', orando: 1 };
+      try { info = JSON.parse(p.url); } catch (e) {}
+      const jaOrou = localStorage.getItem('orei_por_' + p.id);
+      return `
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d4a017;border-radius:12px;padding:14px;">
+          <strong style="color:#071b36;font-size:13px;display:block;margin-bottom:4px;">🕯️ ${p.nome}</strong>
+          <p style="color:#334155;font-size:13.5px;line-height:1.5;margin-bottom:10px;">“${info.texto}”</p>
+          <button type="button" onclick="clicarOrarPorIrmao(${p.id})" style="background:${jaOrou ? '#059669' : '#071b36'};color:#fff;border:none;padding:6px 12px;border-radius:20px;font-size:11.5px;font-weight:800;">
+            🙏 ${jaOrou ? 'A Orar' : 'Orar por este irmão'} (${info.orando || 1})
+          </button>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {}
+}
+
+async function clicarOrarPorIrmao(docId) {
+  if (localStorage.getItem('orei_por_' + docId)) return;
+  try {
+    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
+    const docs = await r.json();
+    const p = docs.find(d => d.id === docId);
+    if (!p) return;
+    const info = JSON.parse(p.url);
+    info.orando = Number(info.orando || 1) + 1;
+    await fetch('/api/documentos/' + docId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: JSON.stringify(info) })
+    });
+    localStorage.setItem('orei_por_' + docId, '1');
+    carregarMuralIntercessao();
+  } catch (e) {}
 }
 
 carregar();

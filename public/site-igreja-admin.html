@@ -359,6 +359,16 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
       </div>
 
       <div class="card">
+        <h3>🕒 Quadro de Horários Fixos (Missas / Cultos & Atendimento)</h3>
+        <div class="grid-2">
+          <div class="field"><label>Dia / Período *</label><input id="hfDia" placeholder="Ex: Domingos / Quartas / Atendimento Pastoral"></div>
+          <div class="field"><label>Horário e Atividade *</label><input id="hfAtividade" placeholder="Ex: 07h00 e 09h30 — Santa Missa / Culto"></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="adicionarHorarioFixoSub()" style="width:100%">➕ Adicionar Horário Fixo</button>
+        <div id="listaHorariosFixosSub" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
         <h3>➕ Adicionar Evento</h3>
         <div class="grid-2">
           <div class="field"><label>Título *</label><input id="evTitle"></div>
@@ -1045,7 +1055,7 @@ function section(name, btn) {
   if (name === 'pastor') { cancelarEdicaoPastor(); carregarPastores(); }
   if (name === 'departamentos') { carregarDepartamentos(); document.getElementById('sectorArea').style.display = 'none'; }
   if (name === 'membros') carregarMembros();
-  if (name === 'eventos') carregarEventos();
+  if (name === 'eventos') { carregarEventos(); carregarHorariosFixosSub(); }
   if (name === 'avisos') carregarAvisos();
   if (name === 'galeria') carregarAlbuns();
   if (name === 'contas') carregarContas();
@@ -3487,6 +3497,55 @@ function gerarCartazQRIgreja() {
   d.write('</div></body></html>');
   d.close();
   setTimeout(() => win.print(), 500);
+}
+
+let horariosFixosCache = [];
+let docHorariosFixosId = null;
+
+async function carregarHorariosFixosSub() {
+  const div = document.getElementById('listaHorariosFixosSub');
+  if (!div) return;
+  const r = await fetch(API + '/documentos/igreja/' + igrejaAtual.id);
+  const docs = await r.json();
+  const doc = (Array.isArray(docs) ? docs : []).find(d => d.tipo === 'HORARIOS_FIXOS');
+  docHorariosFixosId = doc ? doc.id : null;
+  horariosFixosCache = doc ? JSON.parse(doc.url || '[]') : [];
+  div.innerHTML = horariosFixosCache.map((h, i) =>
+    '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(2,6,23,.6);border-radius:8px;margin-top:6px;font-size:13px;">' +
+      '<span><strong style="color:var(--gold);">' + h.dia + ':</strong> ' + h.atividade + '</span>' +
+      '<button class="btn btn-danger" style="padding:3px 8px;font-size:11px;" onclick="removerHorarioFixoSub(' + i + ')">✕</button>' +
+    '</div>'
+  ).join('');
+}
+
+async function adicionarHorarioFixoSub() {
+  const dia = document.getElementById('hfDia').value.trim();
+  const atividade = document.getElementById('hfAtividade').value.trim();
+  if (!dia || !atividade) return toast('Preencha o dia e o horário!', 'error');
+  horariosFixosCache.push({ dia, atividade });
+  await salvarHorariosFixosSub();
+  document.getElementById('hfDia').value = '';
+  document.getElementById('hfAtividade').value = '';
+}
+
+async function removerHorarioFixoSub(idx) {
+  horariosFixosCache.splice(idx, 1);
+  await salvarHorariosFixosSub();
+}
+
+async function salvarHorariosFixosSub() {
+  if (docHorariosFixosId) {
+    await fetch(API + '/documentos/' + docHorariosFixosId, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: JSON.stringify(horariosFixosCache) })
+    });
+  } else {
+    await fetch(API + '/documentos', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ igrejaId: igrejaAtual.id, nome: 'Horários Fixos', tipo: 'HORARIOS_FIXOS', url: JSON.stringify(horariosFixosCache) })
+    });
+  }
+  toast('✅ Horários atualizados!');
+  carregarHorariosFixosSub();
 }
 
 initLogin();
