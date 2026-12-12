@@ -528,15 +528,6 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
   
   <button class="btn btn-primary" onclick="uploadHeroImagens()" style="width:100%">📤 Enviar Imagens</button>
 </div>
-      
-      <div class="card">
-        <h3>🎨 Cor de Fundo do Site</h3>
-        <div class="field">
-          <label>Escolher Cor</label>
-          <input type="color" id="corFundo" style="height:50px;padding:5px">
-        </div>
-        <button class="btn btn-primary" onclick="salvarCorFundo()" style="width:100%">💾 Guardar Cor</button>
-      </div>
 
       <div class="card">
         <h3>🎨 Cor da Barra de Título (Topo)</h3>
@@ -547,6 +538,15 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
         <button class="btn btn-primary" onclick="salvarCorBarraTopo()" style="width:100%">💾 Guardar Cor</button>
       </div>
     </div>
+      
+      <div class="card">
+        <h3>🎨 Cor de Fundo do Site</h3>
+        <div class="field">
+          <label>Escolher Cor</label>
+          <input type="color" id="corFundo" style="height:50px;padding:5px">
+        </div>
+        <button class="btn btn-primary" onclick="salvarCorFundo()" style="width:100%">💾 Guardar Cor</button>
+      </div>
 
     <!-- CHAT MODERAÇÃO -->
     <div id="section-chat" class="section">
@@ -631,8 +631,8 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
         <h3>🤝 Podcast / Ação Social (Expor Caso Real de Necessidade)</h3>
         <p style="color:var(--muted);font-size:12px;margin-bottom:14px;">Publique casos reais validados pela igreja com foto, áudio/vídeo podcast e meta de ajuda. Os fiéis ofertam e acompanham a transparência no site.</p>
         <div class="grid-2">
-          <div class="field"><label>Título da Campanha *</label><input id="asTitulo" placeholder="Ex: Ajuda Médica para o Irmão José"></div>
-          <div class="field"><label>Nome do Necessitado / Família *</label><input id="asBeneficiario" placeholder="Ex: Família Tchissola"></div>
+          <div class="field"><label>Título da Campanha *</label><input id="asTitulo" placeholder="Ex: Ajuda Médica para o Irmão Cristina"></div>
+          <div class="field"><label>Nome do Necessitado / Família *</label><input id="asBeneficiario" placeholder="Ex: Família Simões"></div>
           <div class="field"><label>Meta Necessária (Kz) *</label><input type="number" id="asMeta" min="1" placeholder="Ex: 150000"></div>
           <div class="field"><label>Foto Real do Caso *</label><input type="file" id="asFoto" accept="image/*"></div>
           <div class="field"><label>Áudio / Vídeo Podcast (Opcional — Ficheiro)</label><input type="file" id="asMediaFile" accept="audio/*,video/*"></div>
