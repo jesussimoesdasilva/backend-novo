@@ -2705,7 +2705,8 @@ async function carregar() {
 
       <!-- 4. AGENDA -->
       <section id="agenda">
-        <h3 style="text-align:center;color:#071b36;margin-bottom:30px">Agenda e <span style="color:#d7ad4b">Eventos</span></h3>
+        <h3 style="text-align:center;color:#071b36;margin-bottom:18px">Agenda e <span style="color:#d7ad4b">Eventos</span></h3>
+        <div id="boxDatasEspeciaisCristas" style="margin-bottom:28px;"></div>
         <div class="evento-grid">${htmlEventos}</div>
       </section>
 
@@ -2839,6 +2840,7 @@ async function carregar() {
     carregarGaleria();
     carregarTestemunhos();
     iniciarCarrosselAniversariantes(igreja); 
+    renderizarDatasEspeciaisCristas(isCatolica);
     
     // Iniciar Módulo de Mídia
     carregarLive();
@@ -4290,6 +4292,93 @@ function renderizarPalcoAniversariantes(nomeIgreja) {
       return '\x3cspan onclick="indiceAnivAtual=' + i + ';renderizarPalcoAniversariantes(\'' + (nomeIgreja || '').replace(/'/g, "\\'") + '\');" style="width:' + (ativo ? '12px' : '9px') + ';height:' + (ativo ? '12px' : '9px') + ';border-radius:50%;background:' + (ativo ? '#facc15' : 'rgba(255,255,255,0.45)') + ';cursor:pointer;display:inline-block;">\x3c/span>';
     }).join('');
   }
+}
+
+function calcularPascoaGregorian(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia);
+}
+
+function somarDiasData(base, dias) {
+  const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  dt.setDate(dt.getDate() + dias);
+  return dt;
+}
+
+function obterDatasCristasAno(ano, isCat) {
+  const pascoa = calcularPascoaGregorian(ano);
+  const lista = [
+    { data: somarDiasData(pascoa, -7), titulo: 'Domingo de Ramos', icone: '🌿', desc: 'Entrada triunfal de Jesus em Jerusalém' },
+    { data: somarDiasData(pascoa, -2), titulo: 'Sexta-Feira Santa', icone: '✝️', desc: 'Paixão e Morte de Nosso Senhor Jesus Cristo' },
+    { data: pascoa, titulo: 'Domingo de Páscoa', icone: '🌅', desc: 'Ressurreição de Jesus Cristo — Festa Maior da Fé' },
+    { data: somarDiasData(pascoa, 49), titulo: 'Domingo de Pentecostes', icone: '🔥', desc: 'Descida do Espírito Santo sobre a Igreja' },
+    { data: new Date(ano, 11, 25), titulo: 'Natal do Senhor', icone: '⭐', desc: 'Celebração do Nascimento de Jesus Cristo' },
+    { data: new Date(ano, 11, 31), titulo: 'Vigília / Ação de Graças', icone: '🙏', desc: 'Celebração de passagem de ano e gratidão a Deus' }
+  ];
+
+  if (isCat) {
+    lista.push(
+      { data: somarDiasData(pascoa, -46), titulo: 'Quarta-Feira de Cinzas', icone: '🕊️', desc: 'Início do Tempo da Quaresma' },
+      { data: somarDiasData(pascoa, 39), titulo: 'Ascensão do Senhor', icone: '☁️', desc: 'Subida de Jesus Cristo aos Céus' },
+      { data: somarDiasData(pascoa, 60), titulo: 'Corpo de Deus (Corpus Christi)', icone: '🍞', desc: 'Solenidade do Santíssimo Corpo e Sangue de Cristo' },
+      { data: new Date(ano, 7, 15), titulo: 'Assunção de Nossa Senhora', icone: '👑', desc: 'Solenidade Mariana' },
+      { data: new Date(ano, 10, 1), titulo: 'Todos os Santos', icone: '✨', desc: 'Solenidade de Todos os Santos' },
+      { data: new Date(ano, 10, 2), titulo: 'Fiéis Defuntos', icone: '🕯️', desc: 'Oração pelos irmãos falecidos' },
+      { data: new Date(ano, 11, 8), titulo: 'Imaculada Conceição', icone: '💙', desc: 'Solenidade da Imaculada Conceição' }
+    );
+  } else {
+    lista.push(
+      { data: new Date(ano, 9, 31), titulo: 'Dia da Reforma Protestante', icone: '📖', desc: 'Celebração histórica da Palavra e da Fé' },
+      { data: new Date(ano, 11, 13), titulo: 'Dia da Bíblia', icone: '📜', desc: 'Celebração das Sagradas Escrituras' }
+    );
+  }
+  return lista.sort((a, b) => a.data - b.data);
+}
+
+function renderizarDatasEspeciaisCristas(isCat) {
+  const box = document.getElementById('boxDatasEspeciaisCristas');
+  if (!box) return;
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const ano = hoje.getFullYear();
+
+  const todas = [...obterDatasCristasAno(ano, isCat), ...obterDatasCristasAno(ano + 1, isCat)];
+  const proximas = todas.filter(item => item.data >= hoje).slice(0, 4);
+
+  if (!proximas.length) return;
+
+  box.innerHTML = `
+    <div style="background:linear-gradient(135deg,#071b36,#0f294a);border:2px solid #d4a017;border-radius:20px;padding:18px 20px;box-shadow:0 10px 25px rgba(2,6,23,.18);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <strong style="color:#facc15;font-size:14px;text-transform:uppercase;letter-spacing:1px;">🕊️ Calendário Cristão & Datas Especiais</strong>
+        <span style="font-size:11px;color:#bfdbfe;">Datas comemorativas oficiais</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;">
+        ${proximas.map(d => {
+          const diffDias = Math.round((d.data - hoje) / 86400000);
+          const badgeDias = diffDias === 0 ? '🎉 É HOJE!' : (diffDias === 1 ? '⏰ Amanhã' : 'Faltam ' + diffDias + ' dias');
+          const dataFmt = d.data.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long' });
+          return `
+            <div style="background:rgba(2,6,23,.65);border:1px solid rgba(250,204,21,.3);border-radius:14px;padding:12px 14px;color:#fff;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:20px;">${d.icone}</span>
+                <span style="background:rgba(250,204,21,.18);color:#facc15;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:800;">${badgeDias}</span>
+              </div>
+              <strong style="color:#fff;font-size:14px;display:block;">${d.titulo}</strong>
+              <span style="color:#38bdf8;font-size:11.5px;font-weight:700;">📅 ${dataFmt}</span>
+              <p style="color:#cbd5e1;font-size:11px;margin:4px 0 0;line-height:1.35;">${d.desc}</p>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
 carregar();

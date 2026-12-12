@@ -348,6 +348,16 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
 
     <!-- EVENTOS -->
     <div id="section-eventos" class="section">
+      <div class="card" style="border:1.5px solid var(--gold);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 style="margin:0;">🕊️ Datas Especiais & Festividades Cristãs</h3>
+            <p style="color:var(--muted);font-size:12px;margin-top:4px;">Importe automaticamente Páscoa, Ramos, Pentecostes, Natal e demais celebrações para a Agenda da Igreja.</p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="importarDatasCristasSub()">✨ Importar Datas do Ano</button>
+        </div>
+      </div>
+
       <div class="card">
         <h3>➕ Adicionar Evento</h3>
         <div class="grid-2">
@@ -2480,6 +2490,53 @@ async function adicionarEvento() {
   } finally {
     btn.innerHTML = "💾 Adicionar Evento"; btn.disabled = false;
   }
+}
+
+async function importarDatasCristasSub() {
+  const ano = new Date().getFullYear();
+  const isCat = isIgrejaCatolicaSub();
+  if (!confirm(`Importar automaticamente as datas religiosas de ${ano} (Páscoa, Ramos, Pentecostes, Natal, etc.) para a Agenda da Igreja?`)) return;
+
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  const pascoa = new Date(ano, mes - 1, dia, 9, 0);
+  const addD = (dias) => { const dt = new Date(pascoa); dt.setDate(dt.getDate() + dias); return dt; };
+
+  const eventos = [
+    { title: '🌿 Domingo de Ramos', startsAt: addD(-7).toISOString(), local: 'Templo Principal', description: 'Celebração da entrada triunfal de Jesus em Jerusalém.' },
+    { title: '✝️ Sexta-Feira Santa', startsAt: addD(-2).toISOString(), local: 'Templo Principal', description: 'Celebração da Paixão e Morte de Nosso Senhor Jesus Cristo.' },
+    { title: '🌅 Domingo de Páscoa', startsAt: pascoa.toISOString(), local: 'Templo Principal', description: 'Celebração solene da Ressurreição de Jesus Cristo.' },
+    { title: '🔥 Domingo de Pentecostes', startsAt: addD(49).toISOString(), local: 'Templo Principal', description: 'Celebração da descida do Espírito Santo.' },
+    { title: '⭐ Natal do Senhor', startsAt: new Date(ano, 11, 25, 9, 0).toISOString(), local: 'Templo Principal', description: 'Celebração do Nascimento de Jesus Cristo.' },
+    { title: '🙏 Culto / Missa de Ação de Graças', startsAt: new Date(ano, 11, 31, 21, 0).toISOString(), local: 'Templo Principal', description: 'Celebração de passagem de ano e gratidão a Deus.' }
+  ];
+
+  if (isCat) {
+    eventos.push(
+      { title: '🕊️ Quarta-Feira de Cinzas', startsAt: addD(-46).toISOString(), local: 'Templo Principal', description: 'Início da Quaresma.' },
+      { title: '🍞 Corpo de Deus (Corpus Christi)', startsAt: addD(60).toISOString(), local: 'Templo Principal', description: 'Solenidade do Santíssimo Corpo e Sangue de Cristo.' }
+    );
+  } else {
+    eventos.push(
+      { title: '📖 Dia da Reforma Protestante', startsAt: new Date(ano, 9, 31, 18, 0).toISOString(), local: 'Templo Principal', description: 'Celebração histórica da Fé e da Palavra.' }
+    );
+  }
+
+  try {
+    toast('A importar datas especiais...');
+    for (const ev of eventos) {
+      await fetch(API + '/eventos/igreja/' + igrejaAtual.id, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ev)
+      });
+    }
+    toast('✅ Datas religiosas de ' + ano + ' adicionadas à agenda!');
+    carregarEventos();
+  } catch (err) { toast('Erro ao importar datas', 'error'); }
 }
 
 async function apagarEvento(id) {
