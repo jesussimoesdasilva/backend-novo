@@ -3421,17 +3421,21 @@ if (membroLogado.cargo) {
   areaSac.style.display = 'none';
 }
 
-  // --- A CORREÇÃO AQUI: Lógica para mostrar o departamento do sector se o departamento direto for nulo ---
-  let nomeDepto = 'Ainda não alocado';
-  if (membroLogado.departamento) {
-    nomeDepto = membroLogado.departamento.nome;
-  } else if (membroLogado.sectores && membroLogado.sectores.length > 0 && membroLogado.sectores[0].departamento) {
-    nomeDepto = membroLogado.sectores[0].departamento.nome;
+  const nomesGruposSet = new Set();
+  if (membroLogado.departamento?.nome) nomesGruposSet.add(membroLogado.departamento.nome);
+  if (Array.isArray(membroLogado.sectores)) {
+    membroLogado.sectores.forEach(s => {
+      const depN = s.departamento?.nome || s.sector?.departamento?.nome;
+      if (depN) nomesGruposSet.add(depN);
+    });
   }
+  const listaGruposMembro = Array.from(nomesGruposSet);
+  const nomeDepto = listaGruposMembro.length ? listaGruposMembro.join(' • ') : 'Ainda não alocado';
+
   const tGrupo = window.termoGrupo || 'Departamento';
   const tSector = (window.termoSector || 'Sector').toLowerCase();
   if (document.getElementById('labelInfoDepto')) {
-    document.getElementById('labelInfoDepto').textContent = tGrupo + ':';
+    document.getElementById('labelInfoDepto').textContent = (listaGruposMembro.length > 1 ? tGrupo + 's:' : tGrupo + ':');
   }
   document.getElementById('infoDepto').textContent = nomeDepto;
 

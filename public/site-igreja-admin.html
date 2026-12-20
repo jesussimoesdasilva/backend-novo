@@ -2411,36 +2411,65 @@ async function eliminarMembro(id) {
 }
 
 // --- MODAL SECTORES ---
+// --- MODAL SECTORES E GRUPOS EXTRAS ---
 function abrirModalSectores(id, nome, sectoresAtuais) {
   membroEditando = id;
+  const mObj = membrosLista.find(m => m.id === id);
+  const gruposExtrasAtuais = (mObj?.sectores || []).map(s => Number(s.departamentoId));
   document.getElementById('modalMembroNome').textContent = `Membro: ${nome}`;
   const div = document.getElementById('checkSectores');
-  
-  if (!sectoresLista.length) {
-    div.innerHTML = '<p style="color:var(--red)">Crie sectores primeiro na aba Departamentos.</p>';
-  } else {
-    div.innerHTML = sectoresLista.map(s => `
-      <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
-        <input type="checkbox" value="${s.id}" ${sectoresAtuais.includes(s.id) ? 'checked' : ''} style="width:auto">
-        ${s.nome}
-      </label>
-    `).join('');
-  }
+
+  const htmlGruposExtras = (deptosListaGlobal || []).length
+    ? `<strong style="color:var(--cyan);font-size:12px;">🏛️ Participar também noutros Grupos / Departamentos:</strong>` +
+      deptosListaGlobal.map(d => `
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding-left:6px;">
+          <input type="checkbox" class="chk-sub-grupo-extra" value="${d.id}" ${gruposExtrasAtuais.includes(Number(d.id)) ? 'checked' : ''} style="width:auto">
+          <span>${d.nome}</span>
+        </label>
+      `).join('')
+    : '';
+
+  const htmlSectoresEsp = sectoresLista.length
+    ? `<strong style="color:var(--gold);font-size:12px;margin-top:8px;">🎯 Sectores / Comunidades Específicas:</strong>` +
+      sectoresLista.map(s => `
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding-left:6px;">
+          <input type="checkbox" class="chk-sub-sector" value="${s.id}" ${sectoresAtuais.includes(s.id) ? 'checked' : ''} style="width:auto">
+          <span>${s.nome} <small style="color:var(--muted);">(${s.departamento?.nome || ''})</small></span>
+        </label>
+      `).join('')
+    : '';
+
+  div.innerHTML = (htmlGruposExtras + htmlSectoresEsp) || '<p style="color:var(--red)">Crie grupos ou sectores primeiro.</p>';
   document.getElementById('modalSectores').style.display = 'grid';
 }
 
 async function salvarSectoresMembro() {
-  const checks = document.querySelectorAll('#checkSectores input:checked');
-  const sectorIds = Array.from(checks).map(c => Number(c.value));
-  
+  const sectorIds = Array.from(document.querySelectorAll('.chk-sub-sector:checked')).map(c => Number(c.value));
+  const gruposExtrasIds = Array.from(document.querySelectorAll('.chk-sub-grupo-extra:checked')).map(c => Number(c.value));
+
   try {
+    for (const depId of gruposExtrasIds) {
+      const jaCoberto = sectoresLista.some(s => Number(s.departamentoId) === depId && sectorIds.includes(Number(s.id)));
+      if (!jaCoberto) {
+        let secGeral = sectoresLista.find(s => Number(s.departamentoId) === depId);
+        if (!secGeral) {
+          const rNovo = await fetch(API + '/sectores/igreja/' + igrejaAtual.id, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome: 'Geral', departamentoId: depId })
+          });
+          secGeral = await rNovo.json();
+        }
+        if (secGeral && secGeral.id) sectorIds.push(Number(secGeral.id));
+      }
+    }
+
     await fetch(API + '/membros/' + membroEditando + '/sectores', {
-      method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ sectorIds })
+      method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ sectorIds: [...new Set(sectorIds)] })
     });
-    toast('Sectores atualizados!', 'success');
+    toast('Grupos e sectores atualizados!', 'success');
     document.getElementById('modalSectores').style.display = 'none';
     carregarMembros();
-  } catch (e) { toast('Erro ao guardar sectores', 'error'); }
+  } catch (e) { toast('Erro ao guardar', 'error'); }
 }
 
 async function carregarMembrosAtivosSilencioso() {
