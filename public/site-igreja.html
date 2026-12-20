@@ -3122,6 +3122,15 @@ async function carregar() {
     const membroGuardado = localStorage.getItem('membro_' + igreja.id);
     if (membroGuardado) {
       membroLogado = JSON.parse(membroGuardado);
+      try {
+        const rMemAtual = await fetch('/api/membros/igreja/' + igreja.id);
+        const listaMemAtual = await rMemAtual.json();
+        const enc = Array.isArray(listaMemAtual) ? listaMemAtual.find(x => x.id === membroLogado.id) : null;
+        if (enc) {
+          membroLogado = { ...membroLogado, ...enc };
+          localStorage.setItem('membro_' + igreja.id, JSON.stringify(membroLogado));
+        }
+      } catch (e) {}
       mostrarAreaMembro();
     }
     

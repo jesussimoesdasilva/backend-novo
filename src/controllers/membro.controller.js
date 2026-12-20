@@ -118,7 +118,11 @@ async function redefinirSenhaComCodigo(req, res) {
 
 async function list(req, res) {
   try {
-    const lista = await prisma.membro.findMany({ where: { igrejaId: Number(req.params.igrejaId) }, include: { departamento: true, sectores: true }, orderBy: { nome: 'asc' } });
+    const lista = await prisma.membro.findMany({
+      where: { igrejaId: Number(req.params.igrejaId) },
+      include: { departamento: true, sectores: { include: { departamento: true } } },
+      orderBy: { nome: 'asc' }
+    });
     res.json(lista);
   } catch (err) { res.status(500).json({ message: err.message }); }
 }
