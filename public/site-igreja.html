@@ -3430,15 +3430,22 @@ if (membroLogado.cargo) {
   areaSac.style.display = 'none';
 }
 
-  const nomesGruposSet = new Set();
-  if (membroLogado.departamento?.nome) nomesGruposSet.add(membroLogado.departamento.nome);
+  const mapaGrupos = new Map();
+  if (membroLogado.departamento?.nome) {
+    mapaGrupos.set(membroLogado.departamento.nome, []);
+  }
   if (Array.isArray(membroLogado.sectores)) {
     membroLogado.sectores.forEach(s => {
-      const depN = s.departamento?.nome || s.sector?.departamento?.nome;
-      if (depN) nomesGruposSet.add(depN);
+      const depN = s.departamento?.nome || s.sector?.departamento?.nome || 'Outros';
+      const secN = s.sector ? s.sector.nome : s.nome;
+      if (!mapaGrupos.has(depN)) mapaGrupos.set(depN, []);
+      if (secN && !mapaGrupos.get(depN).includes(secN)) {
+        mapaGrupos.get(depN).push(secN);
+      }
     });
   }
-  const listaGruposMembro = Array.from(nomesGruposSet);
+
+  const listaGruposMembro = Array.from(mapaGrupos.keys());
   const nomeDepto = listaGruposMembro.length ? listaGruposMembro.join(' • ') : 'Ainda não alocado';
 
   const tGrupo = window.termoGrupo || 'Departamento';
@@ -3446,13 +3453,18 @@ if (membroLogado.cargo) {
   if (document.getElementById('labelInfoDepto')) {
     document.getElementById('labelInfoDepto').textContent = (listaGruposMembro.length > 1 ? tGrupo + 's:' : tGrupo + ':');
   }
-  document.getElementById('infoDepto').textContent = nomeDepto;
+  document.getElementById('infoDepto').style.display = 'none';
 
   let sectoresHtml = '';
-  if (membroLogado.sectores && membroLogado.sectores.length > 0) {
-    sectoresHtml = membroLogado.sectores.map(s => '<span class="tag">' + (s.sector ? s.sector.nome : s.nome) + '</span>').join('');
+  if (mapaGrupos.size > 0) {
+    sectoresHtml = Array.from(mapaGrupos.entries()).map(([depNome, secs]) => {
+      const detalheSec = secs.length ? ` <span style="color:#475569;font-weight:600;">(${secs.join(', ')})</span>` : '';
+      return `<div class="tag" style="display:inline-flex;align-items:center;gap:4px;margin:4px 4px 4px 0;padding:6px 12px;border-radius:10px;font-size:12.5px;">
+        <strong>🏛️ ${depNome}</strong>${detalheSec}
+      </div>`;
+    }).join('');
   } else {
-    sectoresHtml = '<p style="color:#64748b;font-size:13px">Ainda não pertence a nenhuma ' + tSector + '.</p>';
+    sectoresHtml = '<p style="color:#64748b;font-size:13px">Ainda não está alocado a nenhum ' + tGrupo.toLowerCase() + ' ou ' + tSector + '.</p>';
   }
   document.getElementById('infoSectores').innerHTML = sectoresHtml;
 
