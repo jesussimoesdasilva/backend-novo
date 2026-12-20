@@ -876,6 +876,9 @@ footer strong{color:#f2d27c}
      <img id="detImagem" src="" alt="" style="width:100%; max-height: 300px; object-fit: cover; border-radius:10px; margin-bottom:15px; display:none;">
       <p id="detLocal" style="font-weight:700;color:#d7ad4b;margin-bottom:10px;"></p>
       <p id="detDesc" style="color:#334155;line-height:1.6"></p>
+      <div id="detDocBox" style="display:none;margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0;">
+        <a id="detDocLink" href="#" target="_blank" class="btn gold" style="display:block;text-align:center;text-decoration:none;padding:12px;border-radius:10px;">📄 Abrir / Descarregar Programa do Evento</a>
+      </div>
     </div>
   </div>
 </div>
@@ -2843,19 +2846,24 @@ async function carregar() {
           const dataFormatada = d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' });
           const horaFormatada = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
           
-          // Aqui está a correção segura para o onclick
+          const partesDesc = String(e.description || '').split('||DOC:');
+          const descLimpa = partesDesc[0].trim();
+          const docUrl = partesDesc[1] ? partesDesc[1].trim() : '';
+
           const titulo = JSON.stringify(e.title);
           const dataHora = JSON.stringify(dataFormatada + ' ' + horaFormatada);
           const local = JSON.stringify(e.local || '');
-          const desc = JSON.stringify(e.description || '');
+          const desc = JSON.stringify(descLimpa);
           const imagem = JSON.stringify(e.imagem || '');
+          const docJson = JSON.stringify(docUrl);
 
           return `
-            <div class="evento-card" onclick='abrirDetalheEvento(${e.id}, ${titulo}, ${dataHora}, ${local}, ${desc}, ${imagem})'>
+            <div class="evento-card" onclick='abrirDetalheEvento(${e.id}, ${titulo}, ${dataHora}, ${local}, ${desc}, ${imagem}, ${docJson})'>
               <div class="evento-data">${dataFormatada} · ${horaFormatada}</div>
               <div class="evento-corpo">
                 <h4>${e.title}</h4>
-                <p>${e.description ? e.description.substring(0, 100) + '...' : 'Clique para ver detalhes.'}</p>
+                <p>${descLimpa ? descLimpa.substring(0, 100) + (descLimpa.length > 100 ? '...' : '') : 'Clique para ver detalhes.'}</p>
+                ${docUrl ? `<span style="display:inline-block;margin-top:8px;background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;">📄 Contém Programa / Folheto</span>` : ''}
                 ${e.local ? `<span class="evento-local">📍 ${e.local}</span>` : ''}
               </div>
             </div>
@@ -2955,7 +2963,6 @@ async function carregar() {
       <section id="agenda">
         <h3 style="text-align:center;color:#071b36;margin-bottom:18px">Agenda e <span style="color:#d7ad4b">Eventos</span></h3>
         <div id="boxHorariosFixosIgreja" style="margin-bottom:20px;"></div>
-        <div id="boxProgramasAgendaSite" style="margin-bottom:24px;"></div>
         <div id="boxDatasEspeciaisCristas" style="margin-bottom:28px;"></div>
         <div class="evento-grid">${htmlEventos}</div>
       </section>
@@ -3218,13 +3225,23 @@ async function salvarPerfil(e) {
   }
 }
 
-function abrirDetalheEvento(id, title, data, local, desc, imagem) {
+function abrirDetalheEvento(id, title, data, local, desc, imagem, docUrl) {
   document.getElementById('detTitle').textContent = title;
   document.getElementById('detData').textContent = data;
   document.getElementById('detLocal').textContent = local ? '📍 ' + local : '';
   document.getElementById('detDesc').textContent = desc || 'Sem descrição.';
   const img = document.getElementById('detImagem');
   if (imagem) { img.src = imagem; img.style.display = 'block'; } else { img.style.display = 'none'; }
+  const docBox = document.getElementById('detDocBox');
+  const docLink = document.getElementById('detDocLink');
+  if (docBox && docLink) {
+    if (docUrl) {
+      docLink.href = docUrl;
+      docBox.style.display = 'block';
+    } else {
+      docBox.style.display = 'none';
+    }
+  }
   document.getElementById('modalEventoDetalhe').style.display = 'flex';
 }
 
