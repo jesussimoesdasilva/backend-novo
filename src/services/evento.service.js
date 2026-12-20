@@ -35,24 +35,13 @@ async function updateEvento(id, data) {
 }
 
 async function deleteEvento(id) {
-  // 1. Vai buscar o evento para ver se tem imagem
+  const { apagarVariosNoCloudinary } = require("../utils/cloudinaryDelete");
   const evento = await prisma.evento.findUnique({ where: { id: Number(id) } });
   if (!evento) throw new Error("Evento não encontrado");
 
-  // 2. Se tiver imagem, apaga no Cloudinary
-  if (evento.imagem) {
-    try {
-      const urlParts = evento.imagem.split('/');
-      const fileName = urlParts.pop();
-      const folder = urlParts.pop();
-      const publicId = `${folder}/${fileName.split('.')[0]}`;
-      await cloudinary.uploader.destroy(publicId);
-    } catch (err) {
-      console.error("Erro ao apagar imagem do evento:", err);
-    }
-  }
+  const docPart = String(evento.description || "").split("||DOC:")[1];
+  await apagarVariosNoCloudinary([evento.imagem, docPart ? docPart.trim() : null]);
 
-  // 3. Apaga o registo da base de dados
   return await prisma.evento.delete({ where: { id: Number(id) } });
 }
 

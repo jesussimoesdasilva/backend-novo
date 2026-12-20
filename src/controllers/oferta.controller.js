@@ -407,7 +407,9 @@ async function relatorioFidelidade(req, res, next) {
 
 async function remove(req, res) {
   try {
+    const { apagarNoCloudinary } = require("../utils/cloudinaryDelete");
     const item = await prisma.oferta.findUnique({ where: { id: Number(req.params.id) } });
+    if (item && item.comprovativoUrl) await apagarNoCloudinary(item.comprovativoUrl);
     await prisma.oferta.delete({ where: { id: Number(req.params.id) } });
     if (item) {
       await registarAuditoria({

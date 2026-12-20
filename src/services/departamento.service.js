@@ -59,6 +59,11 @@ async function updateDepartamento(id, data) {
 }
 
 async function deleteDepartamento(id) {
+  const { apagarNoCloudinary } = require("../utils/cloudinaryDelete");
+  const dep = await prisma.departamento.findUnique({ where: { id: Number(id) } });
+  if (dep && dep.icone && dep.icone.includes("/upload/")) {
+    await apagarNoCloudinary(dep.icone);
+  }
   return await prisma.departamento.delete({ where: { id: Number(id) } });
 }
 
