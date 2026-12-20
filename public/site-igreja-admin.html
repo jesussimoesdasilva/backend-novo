@@ -368,6 +368,17 @@ th{color:var(--gold);font-size:12px;text-transform:uppercase}
         <div id="listaHorariosFixosSub" style="margin-top:12px;"></div>
       </div>
 
+      <div class="card" style="border:1.5px solid var(--cyan);">
+        <h3>📄 Boletim / Programa de Cultos e Missas (PDF ou Imagem)</h3>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:12px;">Carregue o folheto da Missa, boletim dominical ou programa semanal para os fiéis descarregarem na Agenda do site.</p>
+        <div class="grid-2">
+          <div class="field"><label>Título do Documento *</label><input id="progAgendaTitulo" placeholder="Ex: Folheto da Missa Dominical / Programa de Cultos"></div>
+          <div class="field"><label>Ficheiro (PDF ou Imagem) *</label><input type="file" id="progAgendaFile" accept=".pdf,image/*"></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnSalvarProgAgenda" onclick="salvarProgramaAgendaSub()" style="width:100%">📤 Publicar na Agenda do Site</button>
+        <div id="listaProgramasAgendaSub" style="margin-top:12px;"></div>
+      </div>
+
       <div class="card">
         <h3>➕ Adicionar Evento</h3>
         <div class="grid-2">
@@ -1055,7 +1066,7 @@ function section(name, btn) {
   if (name === 'pastor') { cancelarEdicaoPastor(); carregarPastores(); }
   if (name === 'departamentos') { carregarDepartamentos(); document.getElementById('sectorArea').style.display = 'none'; }
   if (name === 'membros') carregarMembros();
-  if (name === 'eventos') { carregarEventos(); carregarHorariosFixosSub(); }
+  if (name === 'eventos') { carregarEventos(); carregarHorariosFixosSub(); carregarProgramasAgendaSub(); }
   if (name === 'avisos') carregarAvisos();
   if (name === 'galeria') carregarAlbuns();
   if (name === 'contas') carregarContas();
@@ -3546,6 +3557,69 @@ async function salvarHorariosFixosSub() {
   }
   toast('✅ Horários atualizados!');
   carregarHorariosFixosSub();
+}
+
+async function salvarProgramaAgendaSub() {
+  const titulo = document.getElementById('progAgendaTitulo').value.trim();
+  const file = document.getElementById('progAgendaFile').files[0];
+  if (!titulo || !file) return toast('Preencha o título e selecione o ficheiro PDF ou imagem!', 'error');
+
+  const btn = document.getElementById('btnSalvarProgAgenda');
+  btn.disabled = true; btn.textContent = '⏳ A carregar ficheiro...';
+
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', 'igreja_preset');
+    const cloudAuto = 'https://api.cloudinary' + '.com/v1_1/numjnf4g/auto/upload';
+    const rUp = await _fetchOriginalSub(cloudAuto, { method: 'POST', body: fd });
+    const dUp = await rUp.json();
+    if (!dUp.secure_url) throw new Error('Falha ao enviar ficheiro');
+
+    const r = await fetch(API + '/documentos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        igrejaId: igrejaAtual.id,
+        nome: titulo,
+        tipo: 'PROGRAMA_AGENDA',
+        url: dUp.secure_url
+      })
+    });
+    if (!r.ok) throw new Error('Erro ao guardar na agenda');
+
+    toast('✅ Documento publicado na Agenda!');
+    document.getElementById('progAgendaTitulo').value = '';
+    document.getElementById('progAgendaFile').value = '';
+    carregarProgramasAgendaSub();
+  } catch (e) { toast(e.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = '📤 Publicar na Agenda do Site'; }
+}
+
+async function carregarProgramasAgendaSub() {
+  const div = document.getElementById('listaProgramasAgendaSub');
+  if (!div) return;
+  try {
+    const r = await fetch(API + '/documentos/igreja/' + igrejaAtual.id);
+    const docs = await r.json();
+    const progs = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'PROGRAMA_AGENDA');
+    div.innerHTML = progs.map(p =>
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:rgba(2,6,23,.65);border-left:3px solid var(--cyan);border-radius:8px;margin-top:6px;font-size:13px;">' +
+        '<span>📄 <strong>' + p.nome + '</strong></span>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<a href="' + p.url + '" target="_blank" class="btn btn-outline" style="padding:4px 10px;font-size:11px;text-decoration:none;">Abrir</a>' +
+          '<button class="btn btn-danger" style="padding:4px 8px;font-size:11px;" onclick="apagarProgramaAgendaSub(' + p.id + ')">🗑️</button>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  } catch (e) {}
+}
+
+async function apagarProgramaAgendaSub(id) {
+  if (!confirm('Remover este documento da Agenda?')) return;
+  await fetch(API + '/documentos/' + id, { method: 'DELETE' });
+  toast('Documento removido!');
+  carregarProgramasAgendaSub();
 }
 
 initLogin();

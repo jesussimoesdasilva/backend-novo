@@ -2954,7 +2954,8 @@ async function carregar() {
       <!-- 4. AGENDA -->
       <section id="agenda">
         <h3 style="text-align:center;color:#071b36;margin-bottom:18px">Agenda e <span style="color:#d7ad4b">Eventos</span></h3>
-        <div id="boxHorariosFixosIgreja" style="margin-bottom:24px;"></div>
+        <div id="boxHorariosFixosIgreja" style="margin-bottom:20px;"></div>
+        <div id="boxProgramasAgendaSite" style="margin-bottom:24px;"></div>
         <div id="boxDatasEspeciaisCristas" style="margin-bottom:28px;"></div>
         <div class="evento-grid">${htmlEventos}</div>
       </section>
@@ -3103,6 +3104,7 @@ async function carregar() {
     iniciarCarrosselAniversariantes(igreja); 
     renderizarDatasEspeciaisCristas(isCatolica);
     carregarHorariosFixosSite();
+    carregarProgramasAgendaSite();
     carregarEnquetesComunidade();
     carregarMuralIntercessao();
 
@@ -4833,6 +4835,31 @@ async function clicarOrarPorIrmao(docId) {
     });
     localStorage.setItem('orei_por_' + docId, '1');
     carregarMuralIntercessao();
+  } catch (e) {}
+}
+
+async function carregarProgramasAgendaSite() {
+  const box = document.getElementById('boxProgramasAgendaSite');
+  if (!box) return;
+  try {
+    const r = await fetch('/api/documentos/igreja/' + igrejaIdAtual);
+    const docs = await r.json();
+    const progs = (Array.isArray(docs) ? docs : []).filter(d => d.tipo === 'PROGRAMA_AGENDA');
+    if (!progs.length) { box.innerHTML = ''; return; }
+
+    box.innerHTML = `
+      <div style="background:#fff;border:2px solid #d4a017;border-radius:18px;padding:18px 22px;box-shadow:0 6px 20px rgba(0,0,0,.06);">
+        <strong style="color:#071b36;font-size:15px;display:block;margin-bottom:12px;">📄 Boletins, Folhetos & Programas de Cultos / Missas</strong>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+          ${progs.map(p => `
+            <a href="${p.url}" target="_blank" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#071b36;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px;border-left:4px solid #facc15;font-weight:700;font-size:13.5px;">
+              <span>📄 ${p.nome}</span>
+              <span style="background:#facc15;color:#020617;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:900;flex-shrink:0;">Abrir / Baixar</span>
+            </a>
+          `).join('')}
+        </div>
+      </div>
+    `;
   } catch (e) {}
 }
 
