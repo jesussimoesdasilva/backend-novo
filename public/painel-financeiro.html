@@ -283,6 +283,12 @@ async function initFin() {
     if (!ig) return document.getElementById('loginNome').textContent = 'Igreja não encontrada';
     igrejaInfo = ig;
     document.getElementById('loginNome').textContent = ig.nome;
+    const urlLogoAba = ig.logoUrl || (ig.icone && ig.icone.startsWith('/') ? ig.icone : '');
+    if (urlLogoAba) {
+      let lk = document.querySelector("link[rel~='icon']");
+      if (!lk) { lk = document.createElement('link'); lk.rel = 'icon'; document.head.appendChild(lk); }
+      lk.href = urlLogoAba;
+    }
     const saved = localStorage.getItem('financeiro_' + slug);
     if (saved) { userFin = JSON.parse(saved); abrirPainelFin(); }
   } catch (e) {}

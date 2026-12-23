@@ -586,6 +586,12 @@
           return;
         }
         document.getElementById('loginIgrejaNome').textContent = igrejaAtual.nome || 'Igreja';
+        const urlLogoAba = igrejaAtual.logoUrl || (igrejaAtual.icone && igrejaAtual.icone.startsWith('/') ? igrejaAtual.icone : '');
+        if (urlLogoAba) {
+          let lk = document.querySelector("link[rel~='icon']");
+          if (!lk) { lk = document.createElement('link'); lk.rel = 'icon'; document.head.appendChild(lk); }
+          lk.href = urlLogoAba;
+        }
         document.getElementById('topIgrejaNome').textContent = igrejaAtual.nome || 'Igreja';
 
         const salvo = localStorage.getItem('patrimonio_user_' + slug);
