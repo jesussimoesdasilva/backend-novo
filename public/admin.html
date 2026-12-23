@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Master - Sistema de Igrejas</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23facc15'/%3E%3Cpath d='M32 10v10M27 15h10M18 32l14-11 14 11v22H18V32z' stroke='%23020617' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='28' y='40' width='8' height='14' fill='%23020617'/%3E%3C/svg%3E">
 <style>
 :root{--navy:#020617;--navy2:#0f172a;--navy3:#1e293b;--gold:#facc15;--gold2:#eab308;--cyan:#22d3ee;--green:#10b981;--red:#ef4444;--text:#f1f5f9;--muted:#94a3b8;--border:#334155}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -889,6 +888,25 @@ function gerarDocumentoAssinaturaA4(tipoDoc) {
   d.close();
   setTimeout(() => win.print(), 400);
 }
+
+(function () {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.font = '38px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⛪', 32, 34);
+  let lk = document.querySelector("link[rel~='icon']");
+  if (!lk) {
+    lk = document.createElement('link');
+    lk.rel = 'icon';
+    document.head.appendChild(lk);
+  }
+  lk.href = c.toDataURL('image/png');
+})();
 
 </script>
 </body>
