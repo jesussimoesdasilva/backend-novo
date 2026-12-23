@@ -929,6 +929,17 @@ function toast(msg, type='success') {
   setTimeout(() => el.remove(), 4000);
 }
 
+function aplicarFaviconIgreja(url) {
+  if (!url) return;
+  let link = document.querySelector("link[rel~='icon']");
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.href = url;
+}
+
 async function initLogin() {
   try {
     const r = await fetch(API + '/igrejas');
@@ -937,6 +948,7 @@ async function initLogin() {
     if (!ig) return document.getElementById('loginNome').textContent = 'Igreja não encontrada';
     
     document.getElementById('loginNome').textContent = ig.nome;
+    aplicarFaviconIgreja(ig.logoUrl || (ig.icone && ig.icone.startsWith('/') ? ig.icone : ''));
     if (ig.icone && ig.icone.startsWith('/logos/')) {
       document.getElementById('loginLogo').innerHTML = `<img src="${ig.icone}">`;
     } else {
