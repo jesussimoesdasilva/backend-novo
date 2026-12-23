@@ -2655,6 +2655,17 @@ function pesquisarMidia(valor) {
   renderizarMidia();
 }
 
+function aplicarFaviconIgreja(url) {
+  if (!url) return;
+  let link = document.querySelector("link[rel~='icon']");
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.href = url;
+}
+
 // ===== CARREGAR GERAL =====
 async function carregar() {
   try {
@@ -2686,6 +2697,7 @@ async function carregar() {
     }
 
     document.title = igreja.nome;
+    aplicarFaviconIgreja(igreja.logoUrl || (igreja.icone && igreja.icone.startsWith('/') ? igreja.icone : ''));
     document.getElementById('igrejaNome').textContent = igreja.nome;
     document.getElementById('infoIgreja').textContent = igreja.nome;
     document.getElementById('igrejaDesc').textContent = igreja.descricao || 'Uma igreja que une a família';
