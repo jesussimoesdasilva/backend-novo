@@ -3738,34 +3738,66 @@ async function carregarMuralFixoLider() {
         </div>
         <div style="display:flex;gap:6px;">
           <button type="button" onclick='editarAvisoFixoLider(${m.id}, ${txtJson})' style="background:rgba(250,204,21,0.2);color:#facc15;border:1px solid #facc15;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:800;">✏️ Editar</button>
-          <button type="button" onclick="apagarAvisoFixoLider(${m.id})" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid #ef4444;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:800;">🗑️</button>
+          <button type="button" onclick="apagarAvisoFixoLider(${m.id}, this)" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid #ef4444;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:800;">🗑️</button>
         </div>
       </div>`;
     }).join('');
   } catch (e) {}
 }
 
-async function editarAvisoFixoLider(msgId, textoAtual) {
-  const novo = prompt('Editar comunicado do Mural Fixo:', textoAtual);
-  if (!novo || !novo.trim()) return;
-  try {
-    const r = await fetch(`/api/grupos/mensagens/${msgId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texto: '[📌 AVISO FIXO] ' + novo.trim() })
-    });
-    if (!r.ok) throw new Error('Erro ao editar comunicado');
-    await carregarMuralFixoLider();
-  } catch (e) { alert(e.message); }
+function editarAvisoFixoLider(msgId, textoAtual) {
+  const inp = document.getElementById('lidMuralTexto');
+  const btn = document.querySelector('#painelLidMural button');
+  if (!inp || !btn) return;
+  inp.value = textoAtual;
+  inp.focus();
+  inp.style.borderColor = '#facc15';
+  btn.textContent = '💾 Guardar Edição';
+  btn.onclick = async function () {
+    const novo = inp.value.trim();
+    if (!novo) return;
+    btn.disabled = true;
+    try {
+      const r = await fetch(`/api/grupos/mensagens/${msgId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto: '[📌 AVISO FIXO] ' + novo })
+      });
+      if (!r.ok) throw new Error('Erro ao editar comunicado');
+      inp.value = '';
+      inp.style.borderColor = '#334155';
+      btn.textContent = '📌 Fixar';
+      btn.onclick = publicarAvisoFixoLider;
+      await carregarMuralFixoLider();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+    }
+  };
 }
 
-async function apagarAvisoFixoLider(msgId) {
-  if (!confirm('Eliminar este comunicado do Mural Fixo?')) return;
+async function apagarAvisoFixoLider(msgId, btnEl) {
+  if (btnEl && btnEl.dataset.confirmando !== '1') {
+    btnEl.dataset.confirmando = '1';
+    btnEl.textContent = 'Confirmar?';
+    btnEl.style.background = '#dc2626';
+    btnEl.style.color = '#fff';
+    setTimeout(() => {
+      if (btnEl && btnEl.isConnected) {
+        btnEl.dataset.confirmando = '0';
+        btnEl.textContent = '🗑️';
+        btnEl.style.background = 'rgba(239,68,68,0.2)';
+        btnEl.style.color = '#fca5a5';
+      }
+    }, 3500);
+    return;
+  }
   try {
     const r = await fetch(`/api/grupos/mensagens/${msgId}`, { method: 'DELETE' });
     if (!r.ok) throw new Error('Erro ao eliminar comunicado');
     await carregarMuralFixoLider();
-  } catch (e) { alert(e.message); }
+  } catch (e) { console.error(e); }
 }
 
 async function publicarAvisoFixoLider() {
