@@ -53,11 +53,24 @@ async function criarMensagemSector(membroId, sectorId, texto) {
   });
 }
 
-// ===== MODERAÇÃO =====
+// ===== MODERAÇÃO E MURAL FIXO =====
 async function esconderMensagem(msgId) {
   return await prisma.mensagemGrupo.update({
     where: { id: Number(msgId) },
     data: { isSilenciado: true }
+  });
+}
+
+async function editarMensagemGrupo(msgId, texto) {
+  return await prisma.mensagemGrupo.update({
+    where: { id: Number(msgId) },
+    data: { texto: String(texto).trim() }
+  });
+}
+
+async function apagarMensagemGrupo(msgId) {
+  return await prisma.mensagemGrupo.delete({
+    where: { id: Number(msgId) }
   });
 }
 
@@ -154,8 +167,7 @@ async function apagarFotoDepartamento(fotoId) {
 module.exports = {
   obterMensagensDepto, verificarMembroDoDepto, criarMensagemDepto,
   obterMensagensSector, verificarMembroDoSector, criarMensagemSector,
-  esconderMensagem, obterFotosDoSector, criarFotoAtividade,
-  apagarFotoAtividade,
-  // NOVAS:
+  esconderMensagem, editarMensagemGrupo, apagarMensagemGrupo,
+  obterFotosDoSector, criarFotoAtividade, apagarFotoAtividade,
   obterFotosDoDepartamento, contarFotosDoDepartamento, criarFotoDepartamento, apagarFotoDepartamento
 };

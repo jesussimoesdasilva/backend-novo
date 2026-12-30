@@ -11,8 +11,10 @@ router.post("/mensagens/depto/:deptoId", c.enviarMensagemDepto);
 router.get("/mensagens/sector/:sectorId", c.listarMensagensSector);
 router.post("/mensagens/sector/:sectorId", c.enviarMensagemSector);
 
-// MODERAÇÃO
+// MODERAÇÃO E MURAL FIXO
 router.put("/mensagens/:msgId/silenciar", c.silenciarMensagem);
+router.put("/mensagens/:msgId", c.editarMensagemGrupo);
+router.delete("/mensagens/:msgId", c.apagarMensagemGrupo);
 
 // GALERIA DO SECTOR
 router.get("/galeria/:sectorId", c.listarFotosSector);

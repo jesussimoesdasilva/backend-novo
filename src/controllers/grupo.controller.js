@@ -34,10 +34,25 @@ async function enviarMensagemSector(req, res) {
   } catch (err) { res.status(500).json({ message: err.message }); }
 }
 
-// ===== MODERAÇÃO =====
+// ===== MODERAÇÃO E MURAL FIXO =====
 async function silenciarMensagem(req, res) {
   try {
     await grupoService.esconderMensagem(req.params.msgId);
+    res.json({ ok: true });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+}
+
+async function editarMensagemGrupo(req, res) {
+  try {
+    const { texto } = req.body;
+    if (!texto || !String(texto).trim()) return res.status(400).json({ message: "Texto obrigatório" });
+    res.json(await grupoService.editarMensagemGrupo(req.params.msgId, texto));
+  } catch (err) { res.status(500).json({ message: err.message }); }
+}
+
+async function apagarMensagemGrupo(req, res) {
+  try {
+    await grupoService.apagarMensagemGrupo(req.params.msgId);
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ message: err.message }); }
 }
@@ -108,8 +123,7 @@ async function apagarFotoDepartamento(req, res) {
 module.exports = {
   listarMensagensDepto, enviarMensagemDepto,
   listarMensagensSector, enviarMensagemSector,
-  silenciarMensagem,
+  silenciarMensagem, editarMensagemGrupo, apagarMensagemGrupo,
   listarFotosSector, uploadFotoAtividade, apagarFotoAtividade,
-  // NOVAS:
   obterFotosDoDepartamento, criarFotoDepartamento, apagarFotoDepartamento
 };
