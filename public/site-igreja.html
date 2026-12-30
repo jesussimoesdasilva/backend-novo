@@ -813,8 +813,10 @@ footer strong{color:#f2d27c}
           <div class="input-group"><label>Palavra-passe *</label><input type="password" id="rSenha" required minlength="6"></div>
           <div class="input-group"><label>Telefone *</label><input type="tel" id="rTelefone" required></div>
           <div class="input-group"><label>Nº do BI</label><input type="text" id="rBi"></div>
-          <div class="input-group full"><label>Data de Nascimento</label><input type="date" id="rNascimento"></div>
-          <div class="input-group full"><label>Endereço</label><input type="text" id="rEndereco"></div>
+          <div class="input-group"><label>Data de Nascimento</label><input type="date" id="rNascimento"></div>
+          <div class="input-group"><label>Endereço</label><input type="text" id="rEndereco"></div>
+          <div class="input-group"><label>Filho(a) de (Nome do Pai)</label><input type="text" id="rPai" placeholder="Nome completo do pai"></div>
+          <div class="input-group"><label>E de (Nome da Mãe)</label><input type="text" id="rMae" placeholder="Nome completo da mãe"></div>
         </div>
         <button type="submit" class="btn-submit" id="btnSubmeter">✅ Concluir Registo</button>
       </form>
@@ -1067,6 +1069,8 @@ footer strong{color:#f2d27c}
           <div class="input-group"><label>Telefone *</label><input type="tel" id="epTelefone" required></div>
           <div class="input-group"><label>Nº do BI</label><input type="text" id="epBi"></div>
           <div class="input-group full"><label>Endereço</label><input type="text" id="epEndereco"></div>
+          <div class="input-group"><label>Filho(a) de (Nome do Pai)</label><input type="text" id="epPai" placeholder="Nome completo do pai"></div>
+          <div class="input-group"><label>E de (Nome da Mãe)</label><input type="text" id="epMae" placeholder="Nome completo da mãe"></div>
           
           <!-- CAMPO DE SENHA AQUI -->
           <div class="input-group full">
@@ -3166,7 +3170,12 @@ function abrirModalEditarPerfil() {
   document.getElementById('epNome').value = membroLogado.nome || '';
   document.getElementById('epTelefone').value = membroLogado.telefone || '';
   document.getElementById('epBi').value = membroLogado.bi || '';
-  document.getElementById('epEndereco').value = membroLogado.endereco || '';
+  const rawEndPerfil = String(membroLogado.endereco || '');
+  const paiPerfil = rawEndPerfil.match(/\|\|PAI:([^|]+)/);
+  const maePerfil = rawEndPerfil.match(/\|\|MAE:([^|]+)/);
+  document.getElementById('epEndereco').value = rawEndPerfil.split('||PAI:')[0].split('||MAE:')[0].trim();
+  if (document.getElementById('epPai')) document.getElementById('epPai').value = paiPerfil ? paiPerfil[1].trim() : '';
+  if (document.getElementById('epMae')) document.getElementById('epMae').value = maePerfil ? maePerfil[1].trim() : '';
   document.getElementById('msgAlertaPerfil').className = 'alert';
   document.getElementById('epFoto').value = ''; 
   document.getElementById('modalEditarPerfil').style.display = 'flex';
@@ -3184,7 +3193,9 @@ async function salvarPerfil(e) {
       nome: document.getElementById('epNome').value,
       telefone: document.getElementById('epTelefone').value,
       bi: document.getElementById('epBi').value,
-      endereco: document.getElementById('epEndereco').value
+      endereco: document.getElementById('epEndereco').value.trim() +
+        (document.getElementById('epPai')?.value.trim() ? '||PAI:' + document.getElementById('epPai').value.trim() : '') +
+        (document.getElementById('epMae')?.value.trim() ? '||MAE:' + document.getElementById('epMae').value.trim() : '')
     };
 
     // Se o utilizador digitou uma nova senha, adiciona ao pacote
@@ -3319,7 +3330,9 @@ async function submeterRegisto(e) {
       password: document.getElementById('rSenha').value,
       telefone: document.getElementById('rTelefone').value,
       bi: document.getElementById('rBi').value,
-      endereco: document.getElementById('rEndereco').value,
+      endereco: document.getElementById('rEndereco').value.trim() +
+        (document.getElementById('rPai')?.value.trim() ? '||PAI:' + document.getElementById('rPai').value.trim() : '') +
+        (document.getElementById('rMae')?.value.trim() ? '||MAE:' + document.getElementById('rMae').value.trim() : ''),
       dataNascimento: document.getElementById('rNascimento').value,
       _website_isca: document.getElementById('_website_isca')?.value || '',
       _tempo_abertura: document.getElementById('_tempo_abertura')?.value || Date.now(),
@@ -3410,7 +3423,11 @@ function mostrarAreaMembro() {
   document.getElementById('infoEmail').textContent = membroLogado.email;
   document.getElementById('infoTelefone').textContent = membroLogado.telefone || '-';
   document.getElementById('infoBi').textContent = membroLogado.bi || '-';
-  document.getElementById('infoEndereco').textContent = membroLogado.endereco || '-';
+  const rawEndInfo = String(membroLogado.endereco || '');
+  const endLimpoInfo = rawEndInfo.split('||PAI:')[0].split('||MAE:')[0].trim();
+  const paiInfo = rawEndInfo.match(/\|\|PAI:([^|]+)/);
+  const maeInfo = rawEndInfo.match(/\|\|MAE:([^|]+)/);
+  document.getElementById('infoEndereco').textContent = endLimpoInfo || '-';
   // Mostra o Cargo
 document.getElementById('infoCargo').textContent = membroLogado.cargo || 'Membro';
 
