@@ -3753,9 +3753,10 @@ function editarAvisoFixoLider(msgId, textoAtual) {
   inp.focus();
   inp.style.borderColor = '#facc15';
   btn.textContent = '💾 Guardar Edição';
+  btn.removeAttribute('onclick');
   btn.onclick = async function () {
     const novo = inp.value.trim();
-    if (!novo) return;
+    if (!novo) { inp.focus(); return; }
     btn.disabled = true;
     try {
       const r = await fetch(`/api/grupos/mensagens/${msgId}`, {
@@ -3802,28 +3803,31 @@ async function apagarAvisoFixoLider(msgId, btnEl) {
 
 async function publicarAvisoFixoLider() {
   const inp = document.getElementById('lidMuralTexto');
-  const txt = inp.value.trim();
+  const texto = inp?.value.trim();
   const val = document.getElementById('selAlvoLideranca')?.value || '';
   const [tipo, id] = val.split(':');
-  if (!txt || !tipo || !id) return alert('Escreva o aviso primeiro.');
+  if (!texto) {
+    if (inp) {
+      inp.focus();
+      inp.style.borderColor = '#ef4444';
+      inp.placeholder = '⚠️ Escreva o comunicado aqui primeiro...';
+      setTimeout(() => {
+        inp.style.borderColor = '#334155';
+        inp.placeholder = 'Escreva um comunicado importante fixo...';
+      }, 2500);
+    }
+    return;
+  }
 
   try {
     const url = tipo === 'depto' ? `/api/grupos/mensagens/depto/${id}` : `/api/grupos/mensagens/sector/${id}`;
     await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ membroId: membroLogado.id, texto: '[📌 AVISO FIXO] ' + txt })
+      body: JSON.stringify({ membroId: membroLogado.id, texto: '[📌 AVISO FIXO] ' + texto })
     });
     inp.value = '';
     await carregarMuralFixoLider();
-  } catch (e) { alert('Erro ao publicar aviso.'); }
-}
-
-function imprimirCartaoMembro() {
-  const cartaoHtml = document.getElementById('cartaoMembroDigital').outerHTML;
-  const win = window.open('', '_blank');
-  win.document.write('<html><head><title>Cartão de Membro</title><style>body{font-family:sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#fff}button{display:none!important}</style></head><body>' + cartaoHtml + '</body></html>');
-  win.document.close();
-  setTimeout(() => win.print(), 500);
+  } catch (e) { console.error(e); }
 }
 
 function sairMembro() {
